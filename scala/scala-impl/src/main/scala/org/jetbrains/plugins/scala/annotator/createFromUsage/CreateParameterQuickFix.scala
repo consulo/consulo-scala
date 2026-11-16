@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.annotator.createFromUsage
 
 import consulo.language.editor.intention.SyntheticIntentionAction
 import consulo.localize.LocalizeValue
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.dataContext.DataContext
 import consulo.codeEditor.Editor
 import consulo.codeEditor.EditorEx

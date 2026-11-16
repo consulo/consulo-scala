@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.intellij.codeInsight.intention.preview;
+package org.jetbrains.plugins.scala.compat.codeInsight.intention.preview;
 
 import consulo.virtualFileSystem.fileType.FileType;
 import consulo.application.util.HtmlBuilder;

@@ -6,7 +6,7 @@ import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
 import consulo.language.editor.intention.BaseIntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil

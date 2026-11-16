@@ -8,7 +8,7 @@ import consulo.language.editor.rawHighlight.HighlightDisplayLevel
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.localize.LocalizeValue
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.codeEditor.Editor
 import consulo.project.Project

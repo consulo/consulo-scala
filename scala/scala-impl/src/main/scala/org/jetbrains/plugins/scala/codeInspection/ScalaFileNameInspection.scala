@@ -6,7 +6,7 @@ import consulo.language.editor.rawHighlight.HighlightDisplayLevel
 import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
-import com.intellij.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
 import consulo.language.editor.inspection.scheme.InspectionManager
 import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, ProblemDescriptor, ProblemHighlightType}
 import consulo.language.editor.scratch.ScratchUtil

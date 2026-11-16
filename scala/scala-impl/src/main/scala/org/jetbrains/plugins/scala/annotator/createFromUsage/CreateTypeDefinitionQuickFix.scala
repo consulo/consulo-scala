@@ -4,7 +4,7 @@ import consulo.language.editor.intention.SyntheticIntentionAction
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
-import com.intellij.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
 import consulo.language.editor.ui.navigation.{PsiTargetNavigationService, TargetPresentationProvider}
 import consulo.application.Application
 import consulo.localize.LocalizeValue

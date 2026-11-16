@@ -7,7 +7,7 @@ import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.language.editor.PsiEquivalenceUtil
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.{LocalInspectionTool, ProblemsHolder}
 import consulo.application.ApplicationManager
 import consulo.project.Project

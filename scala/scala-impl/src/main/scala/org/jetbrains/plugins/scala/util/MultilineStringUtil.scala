@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.util
 
 import consulo.language.codeStyle.CodeStyle
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.document.Document
 import consulo.project.Project
 import consulo.document.util.TextRange

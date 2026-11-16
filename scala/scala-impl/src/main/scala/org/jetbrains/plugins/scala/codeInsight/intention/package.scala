@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.codeInsight
 
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.util.lang.StringUtil
 import consulo.language.psi.PsiElement

@@ -17,5 +17,5 @@ module org.intellij.scala.intellij.compat {
     requires consulo.util.dataholder;
     requires consulo.util.lang;
 
-    exports com.intellij.codeInsight.intention.preview;
+    exports org.jetbrains.plugins.scala.compat.codeInsight.intention.preview;
 }

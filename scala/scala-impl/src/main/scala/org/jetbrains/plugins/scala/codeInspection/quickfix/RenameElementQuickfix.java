@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.codeInspection.quickfix;
 
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo;
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils;
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo;
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.refactoring.RefactoringQuickFix;

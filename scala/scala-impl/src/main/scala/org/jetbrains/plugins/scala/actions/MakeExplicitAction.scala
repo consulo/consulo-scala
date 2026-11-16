@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.actions
 import consulo.annotation.component.ActionImpl
 
 import consulo.language.editor.PlatformDataKeys
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.ui.ex.action.{AnAction, AnActionEvent}
 import consulo.language.editor.CommonDataKeys
 import consulo.codeEditor.Editor

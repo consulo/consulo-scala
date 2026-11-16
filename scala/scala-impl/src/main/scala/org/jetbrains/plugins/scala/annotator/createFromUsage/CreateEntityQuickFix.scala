@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.annotator.createFromUsage
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
-import com.intellij.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiFile, PsiWhiteSpace}

@@ -5,7 +5,7 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
 import consulo.localize.LocalizeValue
 import consulo.language.codeStyle.CodeStyle
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.application.util.concurrent.JobLauncher
 import consulo.language.editor.scratch.ScratchUtil
 import consulo.language.editor.refactoring.ImportOptimizer.CollectingInfoRunnable

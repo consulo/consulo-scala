@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.localize.LocalizeValue
 import consulo.java.analysis.impl.localize.JavaQuickFixLocalize
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, ProblemDescriptor, ProblemHighlightType, ProblemsHolder}
 import consulo.project.Project
 import consulo.document.util.TextRange

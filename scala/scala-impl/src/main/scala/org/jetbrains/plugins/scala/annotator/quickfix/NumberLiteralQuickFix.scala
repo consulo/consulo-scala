@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.annotator.quickfix
 import consulo.language.editor.intention.SyntheticIntentionAction
 import consulo.localize.LocalizeValue
 import consulo.language.editor.intention.IntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project

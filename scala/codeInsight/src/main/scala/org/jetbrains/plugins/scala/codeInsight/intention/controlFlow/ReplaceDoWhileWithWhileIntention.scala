@@ -9,7 +9,7 @@ import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.application.CommonBundle
 import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.undoRedo.CommandProcessor
 import consulo.codeEditor.{Editor, EditorPopupHelper}
 import consulo.project.Project

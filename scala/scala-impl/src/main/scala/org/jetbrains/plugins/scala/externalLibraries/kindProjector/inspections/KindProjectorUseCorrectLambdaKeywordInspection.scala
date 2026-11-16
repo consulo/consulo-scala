@@ -7,7 +7,7 @@ import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.language.editor.inspection.FileModifier.SafeFieldForPreview
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, ProblemDescriptor, ProblemsHolder}
 import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiElementVisitor}

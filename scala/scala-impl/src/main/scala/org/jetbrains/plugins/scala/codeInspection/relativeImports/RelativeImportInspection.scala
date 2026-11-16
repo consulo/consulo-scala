@@ -6,7 +6,7 @@ import consulo.language.editor.rawHighlight.HighlightDisplayLevel
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.localize.LocalizeValue
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, ProblemDescriptor, ProblemsHolder}
 import consulo.project.Project
 import consulo.language.psi.{PsiElementVisitor, PsiFile, PsiPackage}

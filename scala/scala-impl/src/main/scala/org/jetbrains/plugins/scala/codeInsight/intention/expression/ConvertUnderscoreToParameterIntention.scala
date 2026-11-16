@@ -11,7 +11,7 @@ import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
 import consulo.language.editor.highlight.HighlightManager
 import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.template.`macro`.Macro
 import consulo.language.editor.template.{Template, TemplateBuilderFactory, TemplateManager}
 import consulo.language.editor.template.event.TemplateEditingAdapter

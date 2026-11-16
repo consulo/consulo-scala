@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.codeInspection
 
 import consulo.localize.LocalizeValue
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.LocalQuickFixOnPsiElement
 import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiFile}

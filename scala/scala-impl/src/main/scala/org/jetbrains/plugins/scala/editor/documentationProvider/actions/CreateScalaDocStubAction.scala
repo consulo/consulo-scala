@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.editor.documentationProvider.actions
 import consulo.annotation.component.ActionImpl
 
 import consulo.language.codeStyle.CodeStyle
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.ui.ex.action.{ActionUpdateThread, AnAction, AnActionEvent, AnActionWithSyncUpdate}
 import consulo.language.editor.CommonDataKeys
 import consulo.application.ApplicationManager

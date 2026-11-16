@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.annotator.createFromUsage
 
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.intention.IntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.{CodeInsightUtilCore, FileModificationService}
 import consulo.codeEditor.Editor

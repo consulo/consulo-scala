@@ -7,7 +7,7 @@ import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.hint.HintManager
 import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
 import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
 import consulo.project.Project

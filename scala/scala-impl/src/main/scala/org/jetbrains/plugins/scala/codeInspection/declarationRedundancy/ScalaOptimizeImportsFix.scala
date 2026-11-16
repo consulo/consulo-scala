@@ -6,7 +6,7 @@ import consulo.language.editor.localize.CodeInsightLocalize
 import consulo.language.editor.refactoring.ImportOptimizer
 import consulo.localize.LocalizeValue
 import consulo.project.DumbService
-import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
+import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
 import consulo.language.editor.intention.{HighPriorityAction, IntentionAction, LowPriorityAction}
 import consulo.codeEditor.Editor
 import consulo.language.psi.PsiFile
