@@ -55,7 +55,8 @@ private[backend] object ScalaSdkUtilImpl {
     model: ModifiableRootModel,
     libraryConfiguration: NewLibraryConfiguration,
   ): Library = {
-    WriteAction.computeAndWait(() => {
+    // called inside ModuleRootModificationUtil.updateModel, which already runs on UI thread
+    WriteAction.compute[Library, RuntimeException](() => {
       val libraryTableModel: LibraryTable.ModifiableModel = model.getModuleLibraryTable.getModifiableModel
 
       val projectLibraryTable: LibraryTable = LibraryTablesRegistrar.getInstance.getLibraryTable(model.getProject)

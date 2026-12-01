@@ -79,7 +79,7 @@ class ScalaFrameExtraVariablesProvider extends FrameExtraVariablesProvider {
   }
 
   private def toTextWithImports(s: String) = {
-    val xExpr = new XExpressionImpl(s, ScalaLanguage.INSTANCE, "")
+    val xExpr = new XExpressionImpl(s, ScalaLanguage.ID, "")
     TextWithImportsImpl.fromXExpression(xExpr)
   }
 

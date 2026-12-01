@@ -20,9 +20,11 @@ import consulo.language.Language;
 
 public class ScalaLanguage extends Language implements JvmLanguage {
 
+    public static final String ID = "Scala";
+
     public static final ScalaLanguage INSTANCE = new ScalaLanguage();
 
     private ScalaLanguage() {
-        super("Scala");
+        super(ID);
     }
 }
