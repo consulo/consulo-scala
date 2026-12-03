@@ -4,7 +4,7 @@ import consulo.codeEditor.Editor
 import consulo.codeEditor.event.{EditorMouseEvent, EditorMouseListener}
 import consulo.colorScheme.TextAttributes
 import consulo.execution.ui.console.{ConsoleView, ConsoleViewContentType, HyperlinkInfo}
-import consulo.ide.impl.idea.codeInsight.hints.HintRenderer
+import consulo.language.editor.impl.inlay.HintRenderer
 import consulo.project.Project
 import consulo.project.ui.wm.ToolWindowManager
 import consulo.ui.ex.SimpleTextAttributes
