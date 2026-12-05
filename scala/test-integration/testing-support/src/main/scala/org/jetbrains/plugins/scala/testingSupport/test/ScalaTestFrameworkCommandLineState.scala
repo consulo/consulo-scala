@@ -19,7 +19,6 @@ import consulo.virtualFileSystem.VirtualFile
 import consulo.content.bundle.Sdk
 import consulo.disposer.Disposer
 import consulo.util.lang.StringUtil
-import consulo.ui.ex.awt.UIUtil
 import consulo.process.local.EnvironmentUtil
 import consulo.virtualFileSystem.util.PathsList
 import org.apache.commons.lang3.StringUtils
@@ -179,7 +178,7 @@ class ScalaTestFrameworkCommandLineState(
     val testConsoleView: BaseTestsOutputConsoleView = {
       val consoleProperties = configuration.createTestConsoleProperties(executor)
       consoleProperties.setIdBasedTestTree(true)
-      UIUtil.invokeAndWaitIfNeeded(() => SMTestRunnerConnectionUtil.createConsole("Scala", consoleProperties))
+      SMTestRunnerConnectionUtil.createConsole("Scala", consoleProperties)
     }
     // upstream: decorates the console with JavaRunConfigurationExtensionManager.decorateExecutionConsole (e.g. profiler
     // widgets), Consulo has no console decorators

@@ -8,7 +8,7 @@ import consulo.process.ProcessHandler
 import com.intellij.java.execution.impl.testDiscovery.JavaAutoRunManager
 import consulo.execution.test.autotest.AbstractAutoTestManager
 import consulo.execution.test.action.ToggleAutoTestAction
-import consulo.execution.test.sm.ui.SMTRunnerConsoleView
+import consulo.execution.test.sm.ui.BaseSMTRunnerConsoleView
 import consulo.execution.test.ui.BaseTestsOutputConsoleView
 import consulo.execution.ui.console.ConsoleView
 import consulo.execution.DefaultExecutionResult
@@ -77,7 +77,7 @@ trait ScalaTestFrameworkCommandLineStateLike {
         val rerunFailedTestsAction = {
           val properties = testConsole.getProperties.asInstanceOf[ScalaTestFrameworkConsoleProperties]
           val action = new ScalaRerunFailedTestsAction(testConsole, properties)
-          action.setModelProvider(() => testConsole.asInstanceOf[SMTRunnerConsoleView].getResultsViewer)
+          action.setModelProvider(() => testConsole.asInstanceOf[BaseSMTRunnerConsoleView].getResultsViewer)
           action
         }
 
