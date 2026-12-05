@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cache xmlns="http://maven.apache.org/BUILD-CACHE-CONFIG/1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.0.0 https://maven.apache.org/xsd/build-cache-config-1.0.0.xsd">
+    <configuration>
+        <enabled>true</enabled>
+        <hashAlgorithm>SHA-256</hashAlgorithm>
+        <validateXml>true</validateXml>
+        <local>
+            <maxBuildsCached>3</maxBuildsCached>
+        </local>
+    </configuration>
+    <input>
+        <global>
+            <!-- the default glob has no *.scala, so edits of Scala sources never invalidated the cache -->
+            <glob>{*.scala,*.java,*.kt,*.yaml,*.yml,*.properties,*.xml,*.json,*.svg,*.png,*.html,*.css,*.js,*.txt,*.jar,com.*,consulo.*,org.*}</glob>
+            <includes>
+                <include>src/</include>
+                <!-- worksheet-repl-interface keeps its sources outside src/ -->
+                <include>repl-interface/</include>
+            </includes>
+            <excludes>
+                <exclude>pom.xml</exclude>
+            </excludes>
+        </global>
+    </input>
+</cache>
