@@ -15,7 +15,6 @@ import consulo.ui.ex.toolWindow.{ToolWindow, ToolWindowAnchor}
 import consulo.project.ui.wm.ToolWindowFactory
 import consulo.project.ui.wm.ToolWindowManager
 import consulo.ui.ex.BadgeIconSupplier
-import consulo.ui.ex.awtUnsafe.TargetAWT
 import consulo.ui.image.Image
 import consulo.ui.layout.DockLayout
 import consulo.ui.ex.content.{Content, ContentFactory}
@@ -23,9 +22,8 @@ import org.jetbrains.annotations.{Nls, NotNull}
 import org.jetbrains.plugins.scala.extensions.{invokeLater, schedulePeriodicTask}
 import org.jetbrains.sbt.api.icons.Icons
 import org.jetbrains.sbt.shell.SbtShellToolWindowFactory.Log
-import org.jetbrains.sbt.{SbtBundle, SbtUtil, shell}
+import org.jetbrains.sbt.{SbtBundle, SbtUtil}
 
-import java.awt.{Component, Container, FocusTraversalPolicy}
 import java.util.concurrent.TimeUnit
 
 /**
@@ -94,11 +92,6 @@ class SbtShellToolWindowFactory extends ToolWindowFactory with DumbAware {
   @RequiredUIAccess
   override def createToolWindowContent(project: Project, toolWindow: ToolWindow): Unit = {
     Log.debug("createToolWindowContent")
-    // focus sbt shell input when opening toolWindow with shortcut. #SCL-13225
-    val defaultFocusPolicy = toolWindow.getComponent.getFocusTraversalPolicy
-    val focusPolicy = new shell.SbtShellToolWindowFactory.TraversalPolicy(project, defaultFocusPolicy)
-    toolWindow.getComponent.setFocusTraversalPolicy(focusPolicy)
-
     scheduleIconUpdate(project, toolWindow)
 
     SbtProcessManager.forProject(project).initAndRunAsync()
@@ -144,37 +137,16 @@ object SbtShellToolWindowFactory {
     result
   }
 
-  private class TraversalPolicy(project: Project, defaultPolicy: FocusTraversalPolicy) extends FocusTraversalPolicy {
-    override def getComponentAfter(aContainer: Container, aComponent: Component): Component =
-      defaultPolicy.getComponentAfter(aContainer, aComponent)
-
-    override def getComponentBefore(aContainer: Container, aComponent: Component): Component =
-      defaultPolicy.getComponentBefore(aContainer, aComponent)
-
-    override def getFirstComponent(aContainer: Container): Component =
-      defaultPolicy.getFirstComponent(aContainer)
-
-    override def getLastComponent(aContainer: Container): Component =
-      defaultPolicy.getLastComponent(aContainer)
-
-    override def getDefaultComponent(aContainer: Container): Component = {
-      // default implementation focuses the toolwindow frame, but we want the editor to be directly focused to edit it directly
-      val sbtManager = SbtProcessManager.forProject(project)
-
-      def getShellComponent: Option[Component] =
-        sbtManager.terminalConsole.map(terminal => TargetAWT.to(terminal.getUIComponent)).orElse {
-          for {
-            shellRunner <- sbtManager.shellRunner
-            view <- Option(shellRunner.getConsoleView)
-            editor <- Option(view.getConsoleEditor)
-          } yield editor.getContentComponent
-        }
-
-      val shellComponent =
-        if (!sbtManager.isAlive) None
-        else getShellComponent
-
-      shellComponent.getOrElse(defaultPolicy.getDefaultComponent(aContainer))
+  /** the input of the running shell */
+  private def shellComponent(project: Project): Option[consulo.ui.Component] = {
+    val sbtManager = SbtProcessManager.forProject(project)
+    if (!sbtManager.isAlive) None
+    else sbtManager.terminalConsole.map(_.getUIComponent).orElse {
+      for {
+        shellRunner <- sbtManager.shellRunner
+        view <- Option(shellRunner.getConsoleView)
+        component <- Option(view.getUIPreferredFocusableComponent)
+      } yield component
     }
   }
 
@@ -185,7 +157,7 @@ object SbtShellToolWindowFactory {
   ): Unit =
     SbtShellToolWindowFactory.instance(using project).foreach { toolWindow =>
       invokeLater {
-        val content = createToolWindowContent(actionGroup, component, project.getName)
+        val content = createToolWindowContent(project, actionGroup, component)
         setContent(toolWindow, content)
       }
     }
@@ -199,11 +171,12 @@ object SbtShellToolWindowFactory {
 
   @RequiredUIAccess
   private def createToolWindowContent(
+    project: Project,
     actionGroup: ActionGroup,
-    component: consulo.ui.Component,
-    @Nls projectName: String
+    component: consulo.ui.Component
   ): Content = {
     Log.debug("createToolWindowContent")
+    val projectName = project.getName
 
     val actionToolBar = ActionManager.getInstance().createActionToolbar("sbt-shell-toolbar", actionGroup, false)
 
@@ -217,6 +190,8 @@ object SbtShellToolWindowFactory {
     content.setTabName(projectName)
     content.setDisplayName(projectName)
     content.setToolwindowTitle(projectName)
+    // focus sbt shell input when opening toolWindow with shortcut. #SCL-13225
+    content.setUIPreferredFocusedComponent(() => shellComponent(project).getOrElse(mainPanel))
 
     content
   }
