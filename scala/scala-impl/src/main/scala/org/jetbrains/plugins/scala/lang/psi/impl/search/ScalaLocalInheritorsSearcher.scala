@@ -13,7 +13,6 @@ import com.intellij.java.indexing.search.searches.ClassInheritorsSearch
 import com.intellij.java.indexing.search.searches.ClassInheritorsSearch.SearchParameters
 import consulo.language.psi.scope.{LocalSearchScope, PsiSearchScopeUtil}
 import consulo.content.scope.SearchScope
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.extensions.{PsiElementExt, inReadAction}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScNewTemplateDefinition

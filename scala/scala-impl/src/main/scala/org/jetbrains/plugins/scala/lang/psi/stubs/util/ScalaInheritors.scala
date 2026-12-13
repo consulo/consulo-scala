@@ -7,7 +7,6 @@ import com.intellij.java.indexing.search.searches.ClassInheritorsSearch
 import consulo.language.psi.scope.{GlobalSearchScope, LocalSearchScope}
 import consulo.content.scope.SearchScope
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.caches.{BlockModificationTracker, cachedInUserData}
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope
@@ -21,6 +20,7 @@ import org.jetbrains.plugins.scala.lang.psi.stubs.index.ScalaIndexKeys.{ALIASED_
 import org.jetbrains.plugins.scala.lang.psi.types.{ScCompoundType, ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil
 
+import java.util.function.Predicate
 import scala.annotation.tailrec
 import scala.collection.immutable.ArraySeq
 import scala.collection.mutable
@@ -174,8 +174,8 @@ object ScalaInheritors {
       }
 
       processClass(clazz)
-      ClassInheritorsSearch.search(clazz, ScalaFilterScope(resolveScope), true).forEach(new Processor[PsiClass] {
-        override def process(t: PsiClass): Boolean = {
+      ClassInheritorsSearch.search(clazz, ScalaFilterScope(resolveScope), true).forEach(new Predicate[PsiClass] {
+        override def test(t: PsiClass): Boolean = {
           processClass(t)
           true
         }

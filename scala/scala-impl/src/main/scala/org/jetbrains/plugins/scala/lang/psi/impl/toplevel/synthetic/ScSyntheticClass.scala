@@ -184,7 +184,7 @@ final class ScSyntheticClass(
 
       override def getPresentableText: LocalizeValue = LocalizeValue.of(NlsString.force(This.className))
 
-      override def getIcon(open: Boolean): Image = IconDescriptorUpdaters.getIcon(This, 0)
+      override def getIcon(): Image = IconDescriptorUpdaters.getIcon(This, 0)
     }
   }
 

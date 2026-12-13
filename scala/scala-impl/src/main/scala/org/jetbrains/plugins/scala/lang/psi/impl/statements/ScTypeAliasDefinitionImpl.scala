@@ -78,7 +78,7 @@ final class ScTypeAliasDefinitionImpl private(stub: ScTypeAliasStub, node: ASTNo
   override def getPresentation: ItemPresentation = {
     new ItemPresentation() {
       override def getPresentableText: LocalizeValue = LocalizeValue.of(name)
-      override def getIcon(open: Boolean): Image = ScTypeAliasDefinitionImpl.this.getIcon(0)
+      override def getIcon(): Image = ScTypeAliasDefinitionImpl.this.getIcon(0)
       override def getLocationString: String = {
         val classFqn = ScTypeAliasDefinitionImpl.this.containingClass.toOption.map(_.qualifiedName)
         val fqn = classFqn.orElse(topLevelQualifier)

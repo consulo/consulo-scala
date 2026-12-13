@@ -7,7 +7,6 @@ import com.intellij.java.language.impl.codeInsight.PsiClassListCellRenderer
 import consulo.fileEditor.{FileEditor, TextEditor}
 import consulo.ui.ex.awt.popup.AWTPopupFactory
 import consulo.ui.ex.popup.JBPopupFactory
-import consulo.util.lang.function.Condition
 import consulo.util.lang.StringUtil
 import com.intellij.java.language.psi.{PsiClass, PsiClassOwner, PsiMethod}
 import consulo.language.psi.PsiDocumentManager
@@ -17,6 +16,7 @@ import org.jetbrains.plugins.scala.extensions.PsiClassExt
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.testingSupport.test.testdata._
 
+import java.util.function.Predicate
 import javax.swing.ListCellRenderer
 import scala.annotation.nowarn
 import scala.jdk.CollectionConverters._
@@ -31,7 +31,7 @@ private class MyInheritorChooser(
     performRunnable: Runnable,
     psiMethod: PsiMethod,
     containingClass: PsiClass,
-    acceptAbstractCondition: Condition[PsiClass]
+    acceptAbstractCondition: Predicate[PsiClass]
   ): Boolean = {
     //TODO: SCL-10530 this is mostly copy-paste from InheritorChooser; get rid of this once we support pattern test runs
     if (containingClass == null) return false

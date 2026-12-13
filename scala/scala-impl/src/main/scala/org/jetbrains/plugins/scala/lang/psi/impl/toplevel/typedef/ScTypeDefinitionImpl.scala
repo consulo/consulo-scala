@@ -363,7 +363,7 @@ abstract class ScTypeDefinitionImpl[T <: ScTemplateDefinition](stub: ScTemplateD
         case path => path.parenthesize()
       }
 
-      override def getIcon(open: Boolean): Image = ScTypeDefinitionImpl.this.getIcon(0)
+      override def getIcon(): Image = ScTypeDefinitionImpl.this.getIcon(0)
     }
   }
 

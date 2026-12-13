@@ -86,7 +86,7 @@ final class ScTypeAliasDeclarationImpl private(stub: ScTypeAliasStub, node: ASTN
         val qname = if (containingClass != null) containingClass.qualifiedName else ""
         "(" + qname + ")"
       }
-      override def getIcon(open: Boolean): Image = ScTypeAliasDeclarationImpl.this.getIcon(0)
+      override def getIcon(): Image = ScTypeAliasDeclarationImpl.this.getIcon(0)
     }
   }
 

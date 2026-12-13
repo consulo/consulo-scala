@@ -179,7 +179,7 @@ trait ScNamedElement extends ScalaPsiElement
               }
           }
         }
-      override def getIcon(open: Boolean): Image = parentMember.map(IconDescriptorUpdaters.getIcon(_, 0)).orNull
+      override def getIcon(): Image = parentMember.map(IconDescriptorUpdaters.getIcon(_, 0)).orNull
     }
   }
 

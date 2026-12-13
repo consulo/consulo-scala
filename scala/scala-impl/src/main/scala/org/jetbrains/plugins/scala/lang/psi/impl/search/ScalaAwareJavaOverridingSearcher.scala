@@ -13,7 +13,6 @@ import com.intellij.java.language.impl.psi.impl.source.PsiMethodImpl
 import consulo.content.scope.SearchScope
 import com.intellij.java.indexing.search.searches.{AllOverridingMethodsSearch, ClassInheritorsSearch, OverridingMethodsSearch}
 import com.intellij.java.language.psi.util.{MethodSignature, MethodSignatureBackedByPsiMethod, PsiUtil}
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, PsiMemberExt, PsiNamedElementExt, PsiTypeExt, inReadAction}
@@ -24,6 +23,8 @@ import org.jetbrains.plugins.scala.lang.psi.light.ScFunctionWrapper
 import org.jetbrains.plugins.scala.lang.psi.types.ScTypeExt
 import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil
+
+import java.util.function.Predicate
 
 /**
  * Supplements platform Java overriding-method search with Scala-aware handling of Java parameter types.
@@ -87,8 +88,8 @@ class ScalaAwareJavaOverridingSearcher extends OverridingMethodsSearchExecutor {
         val scalaScope = ScalaFilterScope(searchParams.getScope)(using wrapper.getProject)
 
         val newParams = new OverridingMethodsSearch.SearchParameters(wrapper, scalaScope, searchParams.isCheckDeep)
-        val newProcessor = new Processor[PsiMethod] {
-          override def process(t: PsiMethod): Boolean = {
+        val newProcessor = new Predicate[PsiMethod] {
+          override def test(t: PsiMethod): Boolean = {
             if (isSuperMethodForScala(m, t)) consumer.test(t)
             else true
           }
@@ -169,8 +170,8 @@ class ScalaAwareJavaAllOverridingSearcher extends AllOverridingMethodsSearchExec
       val scalaScope = ScalaFilterScope(searchParameters.getScope)(using wrapper.getProject)
 
       val params = new OverridingMethodsSearch.SearchParameters(wrapper, scalaScope, /*checkDeep*/ true)
-      val processor = new Processor[PsiMethod] {
-        override def process(t: PsiMethod): Boolean = {
+      val processor = new Predicate[PsiMethod] {
+        override def test(t: PsiMethod): Boolean = {
           if (isSuperMethodForScala(superMethod, t))
             consumer.test(new Pair(superMethod, t))
           else
@@ -182,8 +183,8 @@ class ScalaAwareJavaAllOverridingSearcher extends AllOverridingMethodsSearchExec
 
     case CandidateKind.ClassTypeParameter =>
       val scalaScope = ScalaFilterScope(searchParameters.getScope)(using superMethod.getProject)
-      val processor = new Processor[PsiMethod] {
-        override def process(t: PsiMethod): Boolean =
+      val processor = new Predicate[PsiMethod] {
+        override def test(t: PsiMethod): Boolean =
           consumer.test(new Pair(superMethod, t))
       }
       processScalaPrimitiveSpecializationOverriders(superMethod, scalaScope, processAllExactOverriders = true, processor)

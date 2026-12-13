@@ -2,7 +2,6 @@ package org.jetbrains.plugins.scala.lang.completion.postfix.templates.selector
 
 import consulo.language.editor.refactoring.postfixTemplate.PostfixTemplateExpressionSelectorBase
 import consulo.document.Document
-import consulo.util.lang.function.Condition
 import consulo.language.psi.PsiElement
 import consulo.language.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiClassExt, PsiElementExt}
@@ -12,8 +11,9 @@ import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, a
 import org.jetbrains.plugins.scala.lang.surroundWith.surrounders.expression.ScalaExpressionSurrounder
 
 import java.{util => ju}
+import java.util.function.Predicate
 
-sealed abstract class AncestorSelector(condition: Condition[PsiElement])
+sealed abstract class AncestorSelector(condition: Predicate[PsiElement])
   extends PostfixTemplateExpressionSelectorBase(condition) {
 
   override final protected def getFilters(offset: Int): ju.function.Predicate[PsiElement] =
@@ -44,14 +44,14 @@ sealed abstract class AncestorSelector(condition: Condition[PsiElement])
 
 object AncestorSelector {
 
-  final case class SelectAllAncestors(private val condition: Condition[PsiElement] = AnyExpression) extends AncestorSelector(condition)
+  final case class SelectAllAncestors(private val condition: Predicate[PsiElement] = AnyExpression) extends AncestorSelector(condition)
 
   object SelectAllAncestors {
     def apply(surrounder: ScalaExpressionSurrounder): SelectAllAncestors =
       new SelectAllAncestors(surrounder.isApplicable(_: PsiElement))
   }
 
-  final case class SelectTopmostAncestors(private val condition: Condition[PsiElement] = BooleanExpression) extends AncestorSelector(condition) {
+  final case class SelectTopmostAncestors(private val condition: Predicate[PsiElement] = BooleanExpression) extends AncestorSelector(condition) {
     override protected def isAcceptable(current: PsiElement): Boolean = current.is[ScExpression]
   }
 
@@ -60,17 +60,17 @@ object AncestorSelector {
       new SelectTopmostAncestors(surrounder.isApplicable(_: PsiElement))
   }
 
-  val AnyExpression: Condition[PsiElement] = (_: PsiElement).is[ScExpression]
+  val AnyExpression: Predicate[PsiElement] = (_: PsiElement).is[ScExpression]
 
-  val AnyRefExpression: Condition[PsiElement] = expressionTypeCondition {
+  val AnyRefExpression: Predicate[PsiElement] = expressionTypeCondition {
     case (expression, scType) => scType.conforms(api.AnyRef(using expression))(using Context(expression))
   }
 
-  val BooleanExpression: Condition[PsiElement] = expressionTypeCondition {
+  val BooleanExpression: Predicate[PsiElement] = expressionTypeCondition {
     case (expression, scType) => scType.conforms(api.Boolean(using expression))(using Context(expression))
   }
 
-  def isSameOrInheritor(fqns: String*): Condition[PsiElement] =
+  def isSameOrInheritor(fqns: String*): Predicate[PsiElement] =
     expressionTypeCondition { (expression, scType) =>
       implicit val context: Context = Context(expression)
 
@@ -83,7 +83,7 @@ object AncestorSelector {
       }
     }
 
-  private def expressionTypeCondition(isValid: (ScExpression, ScType) => Boolean): Condition[PsiElement] = {
+  private def expressionTypeCondition(isValid: (ScExpression, ScType) => Boolean): Predicate[PsiElement] = {
     case expression: ScExpression => expression.getTypeIgnoreBaseType.exists {
       isValid(expression, _)
     }

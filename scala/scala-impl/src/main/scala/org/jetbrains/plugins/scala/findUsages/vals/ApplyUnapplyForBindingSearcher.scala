@@ -11,7 +11,6 @@ import consulo.language.psi.search.ReferencesSearch.SearchParameters
 import consulo.language.psi.search.{PsiSearchHelper, TextOccurenceProcessor, UsageSearchContext}
 import consulo.content.scope.SearchScope
 import consulo.language.psi.{PsiElement, PsiReference}
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope

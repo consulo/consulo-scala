@@ -9,7 +9,6 @@ import consulo.language.psi.scope.GlobalSearchScope
 import com.intellij.java.indexing.search.searches.AnnotatedElementsSearch
 import com.intellij.java.language.psi.{PsiField, PsiMember, PsiModifier, PsiModifierListOwner}
 import com.intellij.java.indexing.search.searches.AnnotatedElementsSearchExecutor
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.extensions._

@@ -12,7 +12,6 @@ import consulo.language.psi.scope.LocalSearchScope
 import consulo.language.psi.search.{PsiSearchHelper, RequestResultProcessor, SearchRequestCollector, SearchSession, UsageSearchContext}
 import consulo.content.scope.SearchScope
 import consulo.language.psi.search.ReferencesSearch
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAlias

@@ -10,7 +10,6 @@ import com.intellij.openapi.ui.{DialogWrapper, Messages}
 import com.intellij.psi.*
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.task.ProjectTaskManager
-import com.intellij.util.Processor
 import com.intellij.util.containers.ContainerUtil
 import com.intellij.util.messages.MessageBusConnection
 import com.intellij.util.ui.EDT
@@ -32,6 +31,7 @@ import org.jetbrains.plugins.scala.util.ImplicitUtil.*
 import org.jetbrains.sbt.project.settings.CompilerMode
 
 import java.util.concurrent.locks.ReentrantLock
+import java.util.function.Predicate
 import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
@@ -44,7 +44,7 @@ private class CompilerIndicesReferencesSearcher
 
   override def processQuery(
     parameters: CompilerIndicesReferencesSearch.SearchParameters,
-    consumer:   Processor[? >: PsiReference]
+    consumer:   Predicate[? >: PsiReference]
   ): Unit = {
     val target  = parameters.element
     val project = target.getProject
@@ -58,13 +58,13 @@ private class CompilerIndicesReferencesSearcher
       usage:              UsagesInFile,
       isPossiblyOutDated: Boolean,
       candidates:         ElementsInContext,
-      processor:          Processor[? >: PsiReference]
+      processor:          Predicate[? >: PsiReference]
     ): Boolean = {
       val ElementsInContext(elements, file, doc) = candidates
 
       val refsWithLine = elements.flatMap { case (e, line) =>
         val maybeRef = target.refOrImplicitRefIn(e)
-        maybeRef.foreach(ref => processor.process(ref))
+        maybeRef.foreach(ref => processor.test(ref))
         maybeRef.map(_ -> line)
       }.toList
 

@@ -4,7 +4,8 @@ import consulo.project.Project
 import consulo.language.psi.scope.GlobalSearchScopesCore
 import consulo.language.psi.search.PsiSearchHelper
 import consulo.language.psi.{PsiDirectory, PsiElement, PsiFile, PsiNamedElement}
-import consulo.application.util.function.Processor
+
+import java.util.function.Predicate
 
 object ScalaCompositeTypeValidator {
   def apply(validators: List[ScalaValidator],
@@ -58,8 +59,8 @@ class ScalaCompositeTypeValidator(conflictsReporter: ConflictsReporter,
   private def findFilesForDownConflictFindings(directory: PsiDirectory, name: String): Seq[PsiFile] = {
     val builder = Seq.newBuilder[PsiFile]
 
-    val processor = new Processor[PsiFile] {
-      override def process(file: PsiFile): Boolean = {
+    val processor = new Predicate[PsiFile] {
+      override def test(file: PsiFile): Boolean = {
         builder += file
         true
       }

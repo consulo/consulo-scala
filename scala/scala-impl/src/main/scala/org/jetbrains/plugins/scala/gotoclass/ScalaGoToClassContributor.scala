@@ -3,7 +3,6 @@ package org.jetbrains.plugins.scala.gotoclass
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.ide.navigation.GotoClassOrTypeContributor
-import consulo.application.util.function.Processor
 import consulo.content.scope.SearchScope
 import consulo.language.psi.search.FindSymbolParameters
 import consulo.language.psi.stub.IdFilter
@@ -16,6 +15,8 @@ import consulo.language.psi.stub.DumbModeAccessType
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
 import org.jetbrains.plugins.scala.lang.psi.stubs.index.ScalaIndexKeys
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
+
+import java.util.function.Predicate
 
 @ExtensionImpl(order = "before DefaultClassNavigationContributor")
 class ScalaGoToClassContributor extends GotoClassOrTypeContributor with PossiblyDumbAware {
@@ -50,19 +51,18 @@ class ScalaGoToClassContributor extends GotoClassOrTypeContributor with Possibly
 
   override def getQualifiedNameSeparator: String = "."
 
-
-  override def processNames(processor: Processor[String], scope: SearchScope, filter: IdFilter): Unit = {
+  override def processNames(processor: Predicate[String], scope: SearchScope, filter: IdFilter): Unit = {
     val project = scope.asInstanceOf[ProjectAwareSearchScope].getProject
     val includeNonProjectItems = scope match {
       case globalScope: GlobalSearchScope => globalScope.isSearchInLibraries
       case _ => true
     }
-    getNames(project, includeNonProjectItems).iterator.takeWhile(processor.process).foreach(_ => ())
+    getNames(project, includeNonProjectItems).iterator.takeWhile(processor.test).foreach(_ => ())
   }
 
-  override def processElementsWithName(name: String, processor: Processor[NavigationItem], parameters: FindSymbolParameters): Unit =
+  override def processElementsWithName(name: String, processor: Predicate[NavigationItem], parameters: FindSymbolParameters): Unit =
     getItemsByName(name, parameters.getCompletePattern, parameters.getProject, parameters.isSearchInLibraries)
-      .iterator.takeWhile(processor.process).foreach(_ => ())
+      .iterator.takeWhile(processor.test).foreach(_ => ())
 
   override def isDumbAware: Boolean = true
 }
