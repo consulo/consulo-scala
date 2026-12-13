@@ -10,10 +10,10 @@ import consulo.language.psi.PsiReference
 import consulo.language.psi.search.SearchRequestCollector
 import com.intellij.java.indexing.search.searches.MethodReferencesSearch
 import consulo.language.psi.search.ReferencesSearch
-import consulo.application.util.function.Processor
 import org.jetbrains.annotations.NotNull
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope
+
 import java.util.function.Predicate
 
 /**
@@ -26,8 +26,8 @@ class NonMemberMethodUsagesSearcher extends QueryExecutorBase[PsiReference, Meth
     inReadAction {
       val method: PsiMethod = p.getMethod
       val collector: SearchRequestCollector = p.getOptimizer
-      val newConsumer = new Processor[PsiReference] {
-        override def process(t: PsiReference): Boolean = {
+      val newConsumer = new Predicate[PsiReference] {
+        override def test(t: PsiReference): Boolean = {
           if (method.isConstructor) return true
           consumer.test(t)
         }

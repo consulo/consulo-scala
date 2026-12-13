@@ -5,10 +5,11 @@ import com.intellij.openapi.application.QueryExecutorBase
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.psi.{PsiDocumentManager, PsiManager}
-import com.intellij.util.Processor
 import org.jetbrains.plugins.scala.compiler.CompilerIntegrationBundle
 import org.jetbrains.plugins.scala.compiler.references.search.UsageToPsiElements._
 import org.jetbrains.plugins.scala.compiler.references.{Timestamped, UsagesInFile}
+
+import java.util.function.Predicate
 
 abstract class CompilerIndicesSearcher[Target, Result, Params](reqireReadAction: Boolean)
   extends QueryExecutorBase[Result, Params](reqireReadAction) {
@@ -17,7 +18,7 @@ abstract class CompilerIndicesSearcher[Target, Result, Params](reqireReadAction:
     target:    Target,
     results:   Set[Timestamped[UsagesInFile]],
     project:   Project,
-    processor: Processor[? >: Result]
+    processor: Predicate[? >: Result]
   ): Unit = {
     val fileDocManager     = FileDocumentManager.getInstance()
     val outdated           = Set.newBuilder[String]
@@ -68,6 +69,6 @@ abstract class CompilerIndicesSearcher[Target, Result, Params](reqireReadAction:
     usage:              UsagesInFile,
     isPossiblyOutdated: Boolean,
     elements:           ElementsInContext,
-    processor:          Processor[? >: Result]
+    processor:          Predicate[? >: Result]
   ): Boolean
 }

@@ -66,7 +66,7 @@ private object ScalaUseScope {
    * [[org.jetbrains.plugins.scala.lang.psi.impl.search.ScalaLocalInheritorsSearcher.processQuery]]
    * which only can handle `LocalSearchScope`
    *
-   * [[com.intellij.refactoring.rename.RenameUtil#processUsages(com.intellij.psi.PsiElement, com.intellij.refactoring.rename.RenamePsiElementProcessorBase, java.lang.String, com.intellij.psi.search.SearchScope, boolean, boolean, boolean, com.intellij.util.Processor)]]
+   * [[com.intellij.refactoring.rename.RenameUtil#processUsages(com.intellij.psi.PsiElement, com.intellij.refactoring.rename.RenamePsiElementProcessorBase, java.lang.String, com.intellij.psi.search.SearchScope, boolean, boolean, boolean, java.util.function.Predicate)]]
    * adds an intersection with a searchScope for all scopes except LocalSearchScope. This could break rename refactorings
    * for external worksheets (for useScope=GlobalSearchScope.fileScope and searchScope=ProjectScope an intersection doesn't include external files)
    * See #SCL-21278

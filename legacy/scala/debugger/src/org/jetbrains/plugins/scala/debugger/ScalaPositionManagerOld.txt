@@ -21,7 +21,6 @@ import com.intellij.psi.PsiManager;
 import com.intellij.psi.search.FilenameIndex;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.util.PsiTreeUtil;
-import com.intellij.util.Processor;
 import com.intellij.util.Query;
 import com.intellij.util.containers.HashSet;
 import com.sun.jdi.AbsentInformationException;
@@ -52,6 +51,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate
 
 public class ScalaPositionManager implements PositionManager {
 
@@ -273,8 +273,8 @@ public class ScalaPositionManager implements PositionManager {
     }
 
     final Ref<PsiFile> result = new Ref<PsiFile>();
-    query.forEach(new Processor<VirtualFile>() {
-      public boolean process(VirtualFile vDir) {
+    query.forEach(new Predicate<VirtualFile>() {
+      public boolean test(VirtualFile vDir) {
         for (final String fileName : fileNames) {
           VirtualFile vFile = vDir.findChild(fileName);
           if (vFile != null) {

@@ -6,7 +6,6 @@ import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.ui.ex.awt.DialogWrapper
-import consulo.util.lang.function.Condition
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiReference}
@@ -25,6 +24,7 @@ import org.jetbrains.plugins.scala.statistics.ScalaRefactoringUsagesCollector
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
+import java.util.function.Predicate
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 import scala.util.chaining.scalaUtilChainingOps
 
@@ -132,7 +132,7 @@ abstract class ScalaInlineActionHandler extends InlineActionHandler {
           return true
 
         val allReferences = ReferencesSearch.search(named, named.getUseScope)
-        val notInSameClass: Condition[PsiReference] = ref => {
+        val notInSameClass: Predicate[PsiReference] = ref => {
           val isInSameClass = PsiTreeUtil.isAncestor(memberContainingClass, ref.getElement, true)
           !isInSameClass
         }

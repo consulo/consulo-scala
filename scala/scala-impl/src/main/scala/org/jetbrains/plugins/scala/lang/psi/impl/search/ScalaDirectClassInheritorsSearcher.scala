@@ -12,7 +12,6 @@ import com.intellij.java.language.psi.PsiClass
 import consulo.content.scope.SearchScope
 import com.intellij.java.indexing.search.searches.DirectClassInheritorsSearch
 import com.intellij.java.language.psi.util.PsiUtil
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScNewTemplateDefinition

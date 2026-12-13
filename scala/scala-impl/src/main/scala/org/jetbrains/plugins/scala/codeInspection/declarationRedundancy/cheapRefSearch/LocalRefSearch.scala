@@ -3,7 +3,6 @@ package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy.cheapRe
 import consulo.language.psi.PsiReference
 import consulo.language.psi.scope.LocalSearchScope
 import consulo.language.psi.search.ReferencesSearch
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.codeInspection.declarationRedundancy.cheapRefSearch.Search.{SearchMethodResult, Method}
 import org.jetbrains.plugins.scala.codeInspection.declarationRedundancy.cheapRefSearch.Search.Pipeline.ShouldProcess
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
@@ -11,6 +10,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScEnumCase
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.util.ScalaUsageNamesUtil
 
+import java.util.function.Predicate
 import scala.collection.mutable.ListBuffer
 
 private[cheapRefSearch] final class LocalRefSearch(override val shouldProcess: ShouldProcess) extends Method {
@@ -34,8 +34,8 @@ private[cheapRefSearch] final class LocalRefSearch(override val shouldProcess: S
       case e: ScNamedElement => Seq(e)
     }
 
-    val refProcessor = new Processor[PsiReference] {
-      override def process(ref: PsiReference): Boolean = {
+    val refProcessor = new Predicate[PsiReference] {
+      override def test(ref: PsiReference): Boolean = {
 
         val usage = ElementUsageWithKnownReference(ref.getElement, ctx.element)
 

@@ -8,7 +8,6 @@ import com.intellij.java.language.psi.PsiJavaPackage
 import consulo.language.psi.scope.{GlobalSearchScope, GlobalSearchScopesCore}
 import consulo.language.psi.search.PsiSearchHelper
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScTypeElement, ScTypeElementExt}
@@ -25,6 +24,7 @@ import org.jetbrains.plugins.scala.project.ProjectExt
 import org.jetbrains.plugins.scala.util.ScalaUtil
 
 import java.{util => ju}
+import java.util.function.Predicate
 import scala.annotation.tailrec
 import scala.collection.mutable
 import scala.jdk.CollectionConverters._
@@ -189,8 +189,8 @@ object ScopeSuggester {
         def oneRound(word: String, bufResult: mutable.ArrayBuffer[mutable.ArrayBuffer[ScalaFile]]) = {
           val buffer = mutable.ArrayBuffer.empty[ScalaFile]
 
-          val processor = new Processor[PsiFile] {
-            override def process(file: PsiFile): Boolean = {
+          val processor = new Predicate[PsiFile] {
+            override def test(file: PsiFile): Boolean = {
               file match {
                 case scalaFile: ScalaFile =>
                   buffer += scalaFile

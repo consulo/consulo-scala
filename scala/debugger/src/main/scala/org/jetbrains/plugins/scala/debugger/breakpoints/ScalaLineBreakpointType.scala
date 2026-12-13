@@ -14,7 +14,6 @@ import consulo.virtualFileSystem.VirtualFile
 import com.intellij.java.language.psi.{PsiClass, PsiMethod}
 import consulo.language.psi.{PsiComment, PsiElement, PsiFile, PsiManager, PsiWhiteSpace}
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.application.util.function.Processor
 import consulo.annotation.access.{RequiredReadAction => RequiresReadLock}
 import consulo.execution.debug.breakpoint.{XBreakpoint, XLineBreakpoint}
 import consulo.execution.debug.{XDebuggerUtil, XSourcePosition}
@@ -36,6 +35,7 @@ import org.jetbrains.plugins.scala.statistics.ScalaDebuggerUsagesCollector
 import consulo.ui.image.Image
 
 import java.util.Collections
+import java.util.function.Predicate
 
 // upstream: order = "last" (not allowed on consulo-java extension points)
 @ExtensionImpl
@@ -57,7 +57,7 @@ class ScalaLineBreakpointType extends ScalaLineBreakpointTypeBase("scala-line", 
     }
 
     var result: Boolean = false
-    val processor: Processor[PsiElement] = {
+    val processor: Predicate[PsiElement] = {
       case ElementType(ScalaTokenTypes.kPACKAGE | ScalaTokenTypes.kIMPORT)  => false
       case _: PsiWhiteSpace                                                 => true
       case e if PsiTreeUtil.getParentOfType(e, classOf[PsiComment]) != null => true

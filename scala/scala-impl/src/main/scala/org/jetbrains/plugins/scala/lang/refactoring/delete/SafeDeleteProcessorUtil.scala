@@ -2,7 +2,6 @@ package org.jetbrains.plugins.scala.lang.refactoring.delete
 
 import com.intellij.java.language.psi.PsiKeyword
 import consulo.logging.Logger
-import consulo.util.lang.function.Condition
 import com.intellij.java.language.psi.{JavaPsiFacade, PsiClass, PsiCodeBlock, PsiElementFactory, PsiExpressionStatement, PsiJavaCodeReferenceElement, PsiJavaFile, PsiMethod, PsiMethodCallExpression, PsiModifier, PsiModifierList, PsiParameter, PsiReferenceExpression, PsiReferenceList, PsiSuperExpression, PsiTypeElement, PsiTypeParameter, PsiTypeParameterListOwner}
 import consulo.language.psi.{PsiComment, PsiElement, PsiFile, PsiManager, PsiNamedElement, PsiReference}
 import com.intellij.java.language.impl.psi.impl.source.javadoc.PsiDocMethodOrFieldRef
@@ -16,7 +15,6 @@ import consulo.language.editor.refactoring.safeDelete.usageInfo.SafeDeleteUsageI
 import consulo.usage.UsageInfo
 import consulo.util.nodep.ArrayUtilRt
 import consulo.language.util.IncorrectOperationException
-import consulo.application.util.function.Processor
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
@@ -33,6 +31,7 @@ import org.jetbrains.plugins.scala.lang.psi.impl.search.ScalaOverridingMemberSea
 import org.jetbrains.plugins.scala.lang.psi.types.api.PsiTypeConstants
 
 import java.util
+import java.util.function.Predicate
 import scala.collection.mutable
 import scala.jdk.CollectionConverters._
 
@@ -44,7 +43,7 @@ import scala.jdk.CollectionConverters._
  * @see com.intellij.refactoring.safeDelete.JavaSafeDeleteProcessor
  */
 object SafeDeleteProcessorUtil {
-  def getUsageInsideDeletedFilter(allElementsToDelete: Array[PsiElement]): Condition[PsiElement] = {
+  def getUsageInsideDeletedFilter(allElementsToDelete: Array[PsiElement]): Predicate[PsiElement] = {
     (usage: PsiElement) => {
       !usage.is[PsiFile] && isInside(usage, allElementsToDelete)
     }
@@ -54,8 +53,8 @@ object SafeDeleteProcessorUtil {
   
   def findClassUsages(psiClass: PsiClass, allElementsToDelete: Array[PsiElement], usages: util.List[? >: UsageInfo]): Unit = {
     val justPrivates: Boolean = containsOnlyPrivates(psiClass)
-    referenceSearch(psiClass).forEach(new Processor[PsiReference] {
-      override def process(reference: PsiReference): Boolean = {
+    referenceSearch(psiClass).forEach(new Predicate[PsiReference] {
+      override def test(reference: PsiReference): Boolean = {
         val element: PsiElement = reference.getElement
         if (!isInside(element, allElementsToDelete)) {
           val parent: PsiElement = element.getParent
@@ -104,8 +103,8 @@ object SafeDeleteProcessorUtil {
     val owner: PsiTypeParameterListOwner = typeParameter.getOwner
     if (owner != null) {
       val index: Int = owner.getTypeParameterList.getTypeParameterIndex(typeParameter)
-      referenceSearch(owner).forEach(new Processor[PsiReference] {
-        override def process(reference: PsiReference): Boolean = {
+      referenceSearch(owner).forEach(new Predicate[PsiReference] {
+        override def test(reference: PsiReference): Boolean = {
           def addTypeArgUsageInfo(typeArgs: Seq[PsiElement]): Unit =
             if (typeArgs.lengthIs > index)
               usages.add(new SafeDeleteReferenceJavaDeleteUsageInfo(typeArgs(index), typeParameter, true))
@@ -136,7 +135,7 @@ object SafeDeleteProcessorUtil {
     }
   }
 
-  @Nullable def findMethodUsages(psiMethod: PsiMethod, allElementsToDelete: Array[PsiElement], usages: util.List[? >: UsageInfo]): Condition[PsiElement] = {
+  @Nullable def findMethodUsages(psiMethod: PsiMethod, allElementsToDelete: Array[PsiElement], usages: util.List[? >: UsageInfo]): Predicate[PsiElement] = {
     val references: util.Collection[PsiReference] = referenceSearch(psiMethod).findAll
     if (psiMethod.isConstructor) {
       return findConstructorUsages(psiMethod, references, usages, allElementsToDelete)
@@ -167,15 +166,15 @@ object SafeDeleteProcessorUtil {
         usages.add(info)
     }
 
-    new Condition[PsiElement] {
-      override def value(usage: PsiElement): Boolean = {
+    new Predicate[PsiElement] {
+      override def test(usage: PsiElement): Boolean = {
         if (usage.is[PsiFile]) return false
         isInside(usage, allElementsToDelete) || isInside(usage, validOverriding)
       }
     }
   }
 
-  @Nullable def findConstructorUsages(constructor: PsiMethod, originalReferences: util.Collection[PsiReference], usages: util.List[? >: UsageInfo], allElementsToDelete: Array[PsiElement]): Condition[PsiElement] = {
+  @Nullable def findConstructorUsages(constructor: PsiMethod, originalReferences: util.Collection[PsiReference], usages: util.List[? >: UsageInfo], allElementsToDelete: Array[PsiElement]): Predicate[PsiElement] = {
     val constructorsToRefs: util.HashMap[PsiMethod, util.Collection[PsiReference]] = new util.HashMap[PsiMethod, util.Collection[PsiReference]]
     val newConstructors: util.HashSet[PsiMethod] = new util.HashSet[PsiMethod]
     if (isTheOnlyEmptyDefaultConstructor(constructor)) return null
@@ -200,8 +199,8 @@ object SafeDeleteProcessorUtil {
       !newConstructors.isEmpty
     }) ()
     val validOverriding: util.Set[PsiMethod] = validateOverridingMethods(constructor, originalReferences, constructorsToRefs.keySet, constructorsToRefs, usages, allElementsToDelete)
-    new Condition[PsiElement] {
-      override def value(usage: PsiElement): Boolean = {
+    new Predicate[PsiElement] {
+      override def test(usage: PsiElement): Boolean = {
         if (usage.is[PsiFile]) return false
         isInside(usage, allElementsToDelete) || isInside(usage, validOverriding)
       }
@@ -351,8 +350,8 @@ object SafeDeleteProcessorUtil {
     val owner = parameter.owner
     val namedArguments = mutable.Set.empty[PsiElement]
     def searchMethodOrConstructorUsages(methodLike: PsiElement, parameter: ScParameter): Unit =
-      referenceSearch(methodLike).forEach(new Processor[PsiReference] {
-        override def process(reference: PsiReference): Boolean = {
+      referenceSearch(methodLike).forEach(new Predicate[PsiReference] {
+        override def test(reference: PsiReference): Boolean = {
           val element: PsiElement = reference.getElement
           for {
             call <- findMethodOrConstructorInvocation(element)
@@ -424,8 +423,8 @@ object SafeDeleteProcessorUtil {
       case _ =>
     }
 
-    referenceSearch(parameter).forEach(new Processor[PsiReference] {
-      override def process(reference: PsiReference): Boolean = {
+    referenceSearch(parameter).forEach(new Predicate[PsiReference] {
+      override def test(reference: PsiReference): Boolean = {
         val element: PsiElement = reference.getElement
         val docTag: PsiDocTag = PsiTreeUtil.getParentOfType(element, classOf[PsiDocTag])
         if (docTag != null) {

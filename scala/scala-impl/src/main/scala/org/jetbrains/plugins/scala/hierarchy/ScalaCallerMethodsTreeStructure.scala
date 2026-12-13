@@ -9,11 +9,11 @@ import consulo.content.scope.SearchScope
 import com.intellij.java.indexing.search.searches.MethodReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.util.collection.ArrayUtil
-import consulo.application.util.function.Processor
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
 
+import java.util.function.Predicate
 import scala.collection.mutable
 
 final class ScalaCallerMethodsTreeStructure(project: Project, method: PsiMethod, scopeType: HierarchyScope)
@@ -43,8 +43,8 @@ final class ScalaCallerMethodsTreeStructure(project: Project, method: PsiMethod,
     }
     val methodToDescriptorMap = new mutable.HashMap[PsiMember, CallHierarchyNodeDescriptor]
     for (methodToFind <- methodsToFind) {
-      MethodReferencesSearch.search(methodToFind, searchScope, true).forEach(new Processor[PsiReference] {
-        override def process(reference: PsiReference): Boolean = {
+      MethodReferencesSearch.search(methodToFind, searchScope, true).forEach(new Predicate[PsiReference] {
+        override def test(reference: PsiReference): Boolean = {
           val element: PsiElement = reference.getElement
           val key: PsiMember = PsiTreeUtil.getNonStrictParentOfType(element, classOf[PsiMethod], classOf[PsiClass])
           methodToDescriptorMap synchronized {

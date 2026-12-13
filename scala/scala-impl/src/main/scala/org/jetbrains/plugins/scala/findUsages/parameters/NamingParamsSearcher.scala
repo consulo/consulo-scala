@@ -7,7 +7,6 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.psi.{PsiElement, PsiReference}
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.search.{PsiSearchHelper, TextOccurenceProcessor, UsageSearchContext}
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope

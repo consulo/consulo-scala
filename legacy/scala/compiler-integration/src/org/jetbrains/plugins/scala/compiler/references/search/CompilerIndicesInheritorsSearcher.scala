@@ -1,14 +1,15 @@
 package org.jetbrains.plugins.scala.compiler.references.search
 
 import com.intellij.psi.{PsiClass, PsiElement}
-import com.intellij.util.Processor
 import org.jetbrains.plugins.scala.compiler.references.search.UsageToPsiElements._
 import org.jetbrains.plugins.scala.compiler.references.{ScalaCompilerReferenceService, UsagesInFile}
 import org.jetbrains.plugins.scala.util.SAMUtil.SAMTypeImplementation
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil
 
+import java.util.function.Predicate
+
 /**
-  * Allows to search for inheritors of potentially SAMable traits & clases
+  * Allows to search for inheritors of potentially SAMable traits & classes
   */
 class CompilerIndicesInheritorsSearcher
     extends CompilerIndicesSearcher[
@@ -19,7 +20,7 @@ class CompilerIndicesInheritorsSearcher
 
   override def processQuery(
     params:    CompilerIndicesInheritorsSearch.SearchParameters,
-    processor: Processor[? >: PsiElement]
+    processor: Predicate[? >: PsiElement]
   ): Unit = {
     val cls     = params.cls
     val project = cls.getProject
@@ -33,14 +34,14 @@ class CompilerIndicesInheritorsSearcher
     usage:              UsagesInFile,
     isPossiblyOutdated: Boolean,
     candidates:         ElementsInContext,
-    processor:          Processor[? >: PsiElement]
+    processor:          Predicate[? >: PsiElement]
   ): Boolean = {
     val matched: Seq[(PsiElement, Int)] = candidates.elements.collect {
       case (e @ SAMTypeImplementation(sam), line) if ScEquivalenceUtil.areClassesEquivalent(sam, target) =>
-        processor.process(e)
+        processor.test(e)
         (e, line)
       case (cls: PsiClass, line) if cls.isInheritor(target, true) =>
-        processor.process(cls)
+        processor.test(cls)
         (cls, line)
     }
 

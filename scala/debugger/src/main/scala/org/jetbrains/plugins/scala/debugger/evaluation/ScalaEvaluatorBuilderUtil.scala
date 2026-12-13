@@ -7,7 +7,6 @@ import com.intellij.java.debugger.impl.engine.evaluation.CodeFragmentFactoryCont
 import com.intellij.java.debugger.impl.engine.evaluation.expression.{AssignmentEvaluator, BlockStatementEvaluator, Evaluator, IdentityEvaluator, TypeEvaluator, UnBoxingEvaluator, WhileStatementEvaluator}
 import com.intellij.java.debugger.impl.engine.{JVMName, JVMNameUtil}
 import com.intellij.java.language.JavaLanguage
-import consulo.util.lang.function.Condition
 import com.intellij.java.language.psi.{PsiClass, PsiField, PsiMethod, PsiParameter, PsiType}
 import consulo.language.psi.{PsiElement, PsiNamedElement, SyntaxTraverser}
 import consulo.language.psi.scope.LocalSearchScope
@@ -46,6 +45,7 @@ import org.jetbrains.plugins.scala.util.SAMUtil.SAMToFunctionType
 import org.jetbrains.plugins.scala.rt.util.ScalaBytecodeConstants
 import org.jetbrains.plugins.scala.util.TopLevelMembers.topLevelMemberClassName
 
+import java.util.function.Predicate
 import scala.annotation.tailrec
 import scala.reflect.NameTransformer
 
@@ -1730,7 +1730,7 @@ object ScalaEvaluatorBuilderUtil {
       case elem if isGenerateClass(elem) => true
       case _ => false
     }
-    val sameNameCondition: Condition[PsiNamedElement] = {
+    val sameNameCondition: Predicate[PsiNamedElement] = {
       n => n.name == name && condition(n)
     }
     val traversal =

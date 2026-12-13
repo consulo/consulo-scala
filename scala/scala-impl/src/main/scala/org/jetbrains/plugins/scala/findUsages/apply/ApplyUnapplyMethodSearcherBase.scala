@@ -5,7 +5,6 @@ import consulo.language.psi.search.ReferencesSearchQueryExecutor
 import consulo.language.psi.PsiReference
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.search.ReferencesSearch.SearchParameters
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.extensions.{&, ContainingClass, inReadAction}
 import org.jetbrains.plugins.scala.finder.ScalaFilterScope
@@ -13,6 +12,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
+import java.util.function.Predicate
+
 import java.util.function.Predicate
 
 abstract class ApplyUnapplyMethodSearcherBase extends ReferencesSearchQueryExecutor {
@@ -35,8 +36,8 @@ abstract class ApplyUnapplyMethodSearcherBase extends ReferencesSearchQueryExecu
     }
     data match {
       case Some((fun, obj, scope)) =>
-        val processor = new Processor[PsiReference] {
-          override def process(ref: PsiReference): Boolean = {
+        val processor = new Predicate[PsiReference] {
+          override def test(ref: PsiReference): Boolean = {
             inReadAction {
               checkAndTransform(ref).flatMap(_.bind()) match {
                 case Some(ScalaResolveResult(`fun`, _)) => consumer.test(ref)

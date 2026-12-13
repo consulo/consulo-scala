@@ -8,13 +8,13 @@ import scala.util.Try
 
 abstract class InvocationTemplate(nameCondition: String => Boolean) {
 
-  protected class Condition[T](f: T => Boolean) {
-    def and(other: T => Boolean): Condition[T] = new Condition[T](x => f(x) && other(x))
+  protected class Predicate[T](f: T => Boolean) {
+    def and(other: T => Boolean): Predicate[T] = new Predicate[T](x => f(x) && other(x))
 
     def apply(t: T): Boolean = f(t)
   }
 
-  protected var refCondition = new Condition[ScReferenceExpression](_ => true)
+  protected var refCondition = new Predicate[ScReferenceExpression](_ => true)
 
   def from(patterns: Seq[String]): this.type = {
     refCondition = refCondition.and(checkResolve(_, patterns))

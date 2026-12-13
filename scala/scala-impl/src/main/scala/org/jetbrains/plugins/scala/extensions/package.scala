@@ -48,7 +48,6 @@ import consulo.application.util.concurrent.AppExecutorUtil
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
 import consulo.util.lang.CharArrayUtil
 import consulo.util.collection.ArrayFactory
-import consulo.application.util.function.Processor
 import org.jetbrains.annotations.{Nls, NonNls, Nullable}
 import org.jetbrains.plugins.scala.caches.UserDataHolderDelegator
 import org.jetbrains.plugins.scala.extensions.implementation.iterator._
@@ -86,6 +85,7 @@ import java.nio.charset.Charset
 import java.nio.file.{Files, Path}
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.{Callable, CompletableFuture, ScheduledFuture, TimeUnit, ConcurrentMap => JConcurrentMap, Future => JFuture}
+import java.util.function.Predicate
 import java.util.regex.Pattern
 import java.util.stream.{Stream => JStream}
 import java.util.{Arrays, Set => JSet}
@@ -1526,7 +1526,7 @@ package object extensions {
   // but need to be safe, first let's check the usages
   implicit def toIdeaFunction[A, B](f: Function[A, B]): java.util.function.Function[A, B] = (param: A) => f(param)
 
-  implicit def toProcessor[T](action: T => Boolean): Processor[T] = (t: T) => action(t)
+  implicit def toProcessor[T](action: T => Boolean): Predicate[T] = (t: T) => action(t)
 
   implicit def toComputable[T](action: => T): consulo.application.util.function.Computable[T] = () => action
 

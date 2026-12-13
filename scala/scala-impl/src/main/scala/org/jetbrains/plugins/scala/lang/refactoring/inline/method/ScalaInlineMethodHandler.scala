@@ -4,7 +4,6 @@ import consulo.annotation.component.ExtensionImpl
 
 import consulo.codeEditor.Editor
 import consulo.project.Project
-import consulo.util.lang.function.Condition
 import consulo.language.psi.PsiReference
 import consulo.language.psi.scope.LocalSearchScope
 import consulo.language.psi.search.ReferencesSearch
@@ -17,6 +16,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScMethodCall
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScFunctionDefinitionExt}
 import org.jetbrains.plugins.scala.lang.refactoring.inline.ScalaInlineActionHandler
 import org.jetbrains.plugins.scala.lang.refactoring.inline.method.ScalaInlineMethodHandler.hasNoCallUsages
+
+import java.util.function.Predicate
 
 @ExtensionImpl(id = "scalaInlineMethodHandler")
 final class ScalaInlineMethodHandler extends ScalaInlineActionHandler {
@@ -66,7 +67,7 @@ object ScalaInlineMethodHandler {
     val scope = new LocalSearchScope(fun.containingClass.toOption.getOrElse(fun.getContainingFile))
 
     val allReferences = ReferencesSearch.search(fun, scope)
-    val notCall: Condition[PsiReference] = ref => !ref.getElement.getParent.is[ScMethodCall]
+    val notCall: Predicate[PsiReference] = ref => !ref.getElement.getParent.is[ScMethodCall]
     val noCallUsages = new FilteredQuery[PsiReference](allReferences, notCall)
     noCallUsages.findFirst() != null
   }

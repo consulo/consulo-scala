@@ -8,7 +8,6 @@ import consulo.application.dumb.IndexNotReadyException
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.search.{PsiSearchHelper, TextOccurenceProcessor, UsageSearchContext}
 import consulo.language.psi.{PsiElement, PsiReference}
-import consulo.application.util.function.Processor
 import consulo.application.util.query.QueryExecutor
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTrait}

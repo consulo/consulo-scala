@@ -3,7 +3,6 @@ package org.jetbrains.plugins.scala.lang.refactoring.delete
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.project.Project
-import consulo.util.lang.function.Condition
 import consulo.language.psi.PsiElement
 import com.intellij.java.language.psi.PsiTypeParameter
 import com.intellij.java.impl.refactoring.safeDelete.JavaSafeDeleteProcessor
@@ -17,6 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinitio
 import org.jetbrains.plugins.scala.lang.refactoring.delete.SafeDeleteProcessorUtil._
 
 import java.util.{List => JList}
+import java.util.function.Predicate
 
 @ExtensionImpl(order = "before javaProcessor")
 class ScalaSafeDeleteProcessorDelegate extends JavaSafeDeleteProcessor {
@@ -25,7 +25,7 @@ class ScalaSafeDeleteProcessorDelegate extends JavaSafeDeleteProcessor {
 
   @Nullable
   override def findUsages(element: PsiElement, allElementsToDelete: Array[PsiElement], usages: JList[UsageInfo]): NonCodeUsageSearchInfo = {
-    var insideDeletedCondition: Condition[PsiElement] = getUsageInsideDeletedFilter(allElementsToDelete)
+    var insideDeletedCondition: Predicate[PsiElement] = getUsageInsideDeletedFilter(allElementsToDelete)
 
     insideDeletedCondition = element match {
       case c: PsiTypeParameter =>

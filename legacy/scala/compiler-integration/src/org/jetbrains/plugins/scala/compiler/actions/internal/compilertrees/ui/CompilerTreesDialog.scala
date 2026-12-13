@@ -9,7 +9,6 @@ import com.intellij.openapi.observable.util.BindUtil
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.{DialogWrapper, SimpleToolWindowPanel, ValidationInfo}
-import com.intellij.openapi.util.Condition
 import com.intellij.openapi.wm.WindowManager
 import com.intellij.ui.components.{JBCheckBox, JBScrollPane}
 import com.intellij.ui.treeStructure.Tree
@@ -27,6 +26,7 @@ import org.jetbrains.plugins.scala.project.ModuleExt
 import java.awt.event.ActionEvent
 import java.awt.{BorderLayout, Dimension}
 import java.lang
+import java.util.function.Predicate
 import javax.swing._
 import scala.util.matching.Regex
 import scala.compiletime.uninitialized
@@ -148,7 +148,7 @@ final class CompilerTreesDialog(
   private def invokeLaterIfDialogIsNotDisposed(action: => Unit): Unit = {
     ApplicationManager.getApplication.invokeLater(
       () => action,
-      (_ => isDisposed): Condition[?]
+      (_ => isDisposed): Predicate[?]
     )
   }
 

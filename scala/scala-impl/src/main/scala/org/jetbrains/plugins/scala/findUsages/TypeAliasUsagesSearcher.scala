@@ -10,7 +10,6 @@ import consulo.language.psi.{PsiElement, PsiReference}
 import consulo.language.psi.search.{RequestResultProcessor, SearchRequestCollector, UsageSearchContext}
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.application.util.function.Processor
 import org.jetbrains.annotations.{NotNull, Nullable}
 import org.jetbrains.plugins.scala.extensions.{PsiElementExt, inReadAction}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
