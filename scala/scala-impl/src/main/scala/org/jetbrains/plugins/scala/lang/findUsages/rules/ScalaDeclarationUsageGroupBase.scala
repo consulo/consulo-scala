@@ -1,5 +1,7 @@
 package org.jetbrains.plugins.scala.lang.findUsages.rules
 
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{Navigatable, NavigateOptions, NavigationRequest, NavigationResult}
 import consulo.ui.image.Image
 import consulo.language.editor.util.NavigationItemFileStatus
 import consulo.language.editor.CommonDataKeys
@@ -38,15 +40,10 @@ private abstract class ScalaDeclarationUsageGroupBase(member: ScMember, private 
     psiClass != null && psiClass.isValid
   }
 
-  override def navigate(focus: Boolean): Unit = {
-    if (canNavigate) {
-      getElementSafe.navigate(focus)
-    }
-  }
+  override def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] =
+    Navigatable.navigationTo((_: NavigationRequest) => (if (isValid) getElementSafe else null): Navigatable)
 
-  override def canNavigate: Boolean = isValid
-
-  override def canNavigateToSource: Boolean = canNavigate
+  override def calcNavigateOptions(): NavigateOptions = NavigateOptions.of(isValid)
 
   override def uiDataSnapshot(sink: DataSink): Unit = {
     sink.`lazy`(CommonDataKeys.PSI_ELEMENT, () => getElementSafe)

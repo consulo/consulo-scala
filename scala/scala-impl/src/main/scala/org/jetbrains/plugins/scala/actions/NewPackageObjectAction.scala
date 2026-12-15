@@ -66,7 +66,7 @@ class NewPackageObjectAction extends LazyFileTemplateAction(
       dir            <- getTargetDirectory(dataContext, view).toOption
       defaults        = getAttributesDefaults(dataContext)
       createdElement <- createElement(selectedTemplate, dir, defaults)
-      _               = view.selectElement(createdElement)
+      _               = view.selectElement(createdElement, null)
       file           <- createdElement.containingScalaFile
       obj            <- file.typeDefinitions.headOption
     } moveCaretAfterNameIdentifier(obj)

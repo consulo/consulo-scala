@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.actions
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 
 import consulo.language.editor.PlatformDataKeys
@@ -84,7 +85,7 @@ object MakeExplicitAction {
             case _ => None
           }
 
-          maybeSynthetic.getOrElse(navigable).navigate(true)
+          NavigationRunner.navigate(navigable.getProject, maybeSynthetic.getOrElse(navigable), true)
         case _ =>
       }
 

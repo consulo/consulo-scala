@@ -330,7 +330,7 @@ object ScalafmtDynamicConfigServiceImpl {
           val vFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file)
           if (openInEditor)
             invokeLater {
-              FileEditorManager.getInstance(project).openFile(vFile, true)
+              FileEditorManager.getInstance(project).openFileAsync(vFile, true)
             }
           vFile
         }

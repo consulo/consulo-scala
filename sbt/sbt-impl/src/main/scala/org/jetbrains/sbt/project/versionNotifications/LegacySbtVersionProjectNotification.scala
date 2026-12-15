@@ -1,5 +1,6 @@
 package org.jetbrains.sbt.project.versionNotifications
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.{ComponentScope, ExtensionImpl, TopicImpl}
 import consulo.localize.LocalizeValue
 import consulo.webBrowser.BrowserUtil
@@ -119,7 +120,7 @@ private object LegacySbtVersionProjectNotification {
     LocalizeValue.of(SbtBundle.message("sbt.legacy.version.project.notification.actions.open.properties.file"))
   ) {
     override def actionPerformed(e: AnActionEvent, notification: Notification): Unit = {
-      LegacySbtVersionUtils.createBuildPropertiesOpenFileDescriptor(project, projectRoot).foreach(_.navigate(true))
+      LegacySbtVersionUtils.createBuildPropertiesOpenFileDescriptor(project, projectRoot).foreach(NavigationRunner.navigate(project, _, true))
     }
   }
 }

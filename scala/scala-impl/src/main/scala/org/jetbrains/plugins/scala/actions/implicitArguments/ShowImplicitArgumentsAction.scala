@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.actions.implicitArguments
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 
 import consulo.project.ui.view.tree.AbstractTreeNode
@@ -167,9 +168,9 @@ object ShowImplicitArgumentsAction {
     val commandProcessor: CommandProcessor = CommandProcessor.getInstance
     commandProcessor.executeCommand(project, () => {
       if (selectedNode != null) {
-        if (selectedNode.canNavigateToSource) {
+        if (selectedNode.calcNavigateOptions().canNavigateToSource) {
           popup.cancel()
-          selectedNode.navigate(true)
+          NavigationRunner.navigate(project, selectedNode, true)
           succeeded.set(true)
         }
         else {

@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.lang.refactoring.move
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.application.progress.ProgressManager
@@ -83,7 +84,7 @@ final class MoveScalaClassHandler extends MoveClassHandler {
       }
 
       val (newClass, fileWasDeleted) = deleteClass(definition)(createNewClass)
-      if (fileWasDeleted) newClass.navigate(true)
+      if (fileWasDeleted) NavigationRunner.navigate(newClass.getProject, newClass, true)
 
       maybeCompanion.foreach { companion =>
         deleteClass(companion)(newClass.getContainingFile.add)

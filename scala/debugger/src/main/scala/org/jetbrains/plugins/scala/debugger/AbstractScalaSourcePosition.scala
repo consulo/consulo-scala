@@ -1,5 +1,8 @@
 package org.jetbrains.plugins.scala.debugger
 
+import java.util.concurrent.CompletableFuture
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{NavigateOptions, NavigationRequest, NavigationResult}
 import com.intellij.java.debugger.SourcePosition
 import consulo.codeEditor.Editor
 import consulo.language.psi.{PsiElement, PsiFile}
@@ -9,8 +12,7 @@ private abstract class AbstractScalaSourcePosition(delegate: SourcePosition) ext
   override def getElementAt: PsiElement = delegate.getElementAt
   override def getLine: Int = delegate.getLine
   override def getOffset: Int = delegate.getOffset
-  override def openEditor(requestFocus: Boolean): Editor = delegate.openEditor(requestFocus)
-  override def navigate(requestFocus: Boolean): Unit = delegate.navigate(requestFocus)
-  override def canNavigate: Boolean = delegate.canNavigate
-  override def canNavigateToSource: Boolean = delegate.canNavigateToSource
+  override def openEditorAsync(requestFocus: Boolean): CompletableFuture[Editor] = delegate.openEditorAsync(requestFocus)
+  override def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] = delegate.navigateAsync()
+  override def calcNavigateOptions(): NavigateOptions = delegate.calcNavigateOptions()
 }

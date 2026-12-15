@@ -1,5 +1,7 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.expr
 
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{NavigateOptions, NavigationRequest, NavigationResult}
 import consulo.language.ast.ASTNode
 import com.intellij.java.language.psi.{PsiAnnotation, PsiAnnotationMemberValue, PsiAnnotationMethod, PsiAnnotationOwner, PsiAnnotationParameterList, PsiClass, PsiJavaCodeReferenceElement, PsiNameValuePair}
 import consulo.language.psi.{PsiElement, PsiWhiteSpace}
@@ -177,14 +179,11 @@ class ScAnnotationImpl private(stub: ScAnnotationStub, node: ASTNode)
     visitor.visitAnnotation(this)
   }
 
-  override def canNavigate: Boolean =
-    super[ScalaStubBasedElementImpl].canNavigate
+  override def calcNavigateOptions(): NavigateOptions =
+    super[ScalaStubBasedElementImpl].calcNavigateOptions()
 
-  override def canNavigateToSource: Boolean =
-    super[ScalaStubBasedElementImpl].canNavigateToSource
-
-  override def navigate(requestFocus: Boolean): Unit =
-    super[ScalaStubBasedElementImpl].navigate(requestFocus)
+  override def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] =
+    super[ScalaStubBasedElementImpl].navigateAsync()
 
 }
 

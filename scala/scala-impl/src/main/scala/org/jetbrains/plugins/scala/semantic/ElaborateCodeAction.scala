@@ -109,7 +109,7 @@ class ElaborateCodeAction extends AnAction(message("elaborate.code.action.text")
 
     if (!isScala3) {
       val file = new LightVirtualFile(message("elaborate.code.elaborated", cls.name), psiFile.getFileType, pluginText)
-      FileEditorManager.getInstance(project).openFile(file, true)
+      FileEditorManager.getInstance(project).openFileAsync(file, true)
     } else {
       val leftTitle = s"${message("elaborate.code.compiler")}${if (upToDate) "" else s" ⚠️${message("elaborate.code.outdated")}"}"
       val rightTitle = s"${message("elaborate.code.plugin")}"

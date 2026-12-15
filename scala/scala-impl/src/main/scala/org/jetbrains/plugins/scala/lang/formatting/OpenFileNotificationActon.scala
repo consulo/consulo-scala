@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.lang.formatting
 
+import consulo.navigation.NavigationRunner
 import consulo.localize.LocalizeValue
 import consulo.project.ui.notification.{Notification, NotificationAction}
 import consulo.ui.ex.action.AnActionEvent
@@ -12,7 +13,7 @@ class OpenFileNotificationActon(project: Project, vFile: VirtualFile, offset: In
   extends NotificationAction(LocalizeValue.of(title)) {
 
   override def actionPerformed(e: AnActionEvent, notification: Notification): Unit = {
-    OpenFileDescriptorFactory.getInstance(project).builder(vFile).offset(offset).build().navigate(true)
+    NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(vFile).offset(offset).build(), true)
     notification.expire()
   }
 }

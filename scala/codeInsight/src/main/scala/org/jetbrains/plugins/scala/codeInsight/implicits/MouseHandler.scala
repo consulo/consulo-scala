@@ -1,10 +1,10 @@
 package org.jetbrains.plugins.scala.codeInsight.implicits
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.application.ApplicationManager
 import consulo.platform.Platform
-import consulo.undoRedo.CommandProcessor
 import consulo.codeEditor.{Editor, EditorFactory}
 import consulo.codeEditor.event.{EditorMouseEvent, EditorMouseListener, EditorMouseMotionListener}
 import consulo.project.Project
@@ -240,8 +240,7 @@ final class MouseHandler extends ProjectActivity {
   }
 
   private def navigateTo(text: Text, @Nullable project: Project): Unit = {
-    CommandProcessor.getInstance.executeCommand(project,
-      () => text.navigatable.filter(_.canNavigate).foreach(_.navigate(true)), null, null)
+    text.navigatable.foreach(NavigationRunner.navigate(project, _, true))
   }
 
   private def expandableAt(editor: Editor, point: Point): Option[(Inlay, Text)] = textAt(editor, point).filter {

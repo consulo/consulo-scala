@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.gutter
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
 import consulo.language.editor.action.GotoSuperActionHander
@@ -41,8 +42,8 @@ class ScalaGoToSuperActionHandler extends ScalaCodeInsightActionHandler with Got
     def popupChooser(superElements: Seq[PsiElement], @Nls title: String): Unit = {
       val processor: PsiElementProcessor[PsiElement] = (element: PsiElement) => {
         val descriptor = EditSourceUtil.getDescriptor(element)
-        if (descriptor != null && descriptor.canNavigate) {
-          descriptor.navigate(true)
+        if (descriptor != null) {
+          NavigationRunner.navigate(project, descriptor, true)
         }
         true
       }
@@ -57,8 +58,8 @@ class ScalaGoToSuperActionHandler extends ScalaCodeInsightActionHandler with Got
 
     (superClasses, superSignatureElements) match {
       case (Seq(), Seq()) =>
-      case (Seq(c: NavigatablePsiElement), Seq()) if c.canNavigate => c.navigate(true)
-      case (Seq(), Seq(c: NavigatablePsiElement)) if c.canNavigate => c.navigate(true)
+      case (Seq(c: NavigatablePsiElement), Seq()) if c.calcNavigateOptions().canNavigate => NavigationRunner.navigate(project, c, true)
+      case (Seq(), Seq(c: NavigatablePsiElement)) if c.calcNavigateOptions().canNavigate => NavigationRunner.navigate(project, c, true)
       case (superClassElems, Seq()) =>
         popupChooser(superClassElems, ScalaBundle.message("goto.super.class.chooser.title"))
       case (Seq(), superSigElems) =>

@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.decompileToJava
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
@@ -71,6 +72,6 @@ class ShowDecompiledTastyRawInternalAction extends AnAction("Show Tasty Raw Repr
   private def createDummyFileWithTextAndOpenEditor(project: Project, fileText: String, tastyFile: VirtualFile): Unit = {
     val fileName = tastyFile.getNameWithoutExtension + ".tasty.raw"
     val lightFile = new LightVirtualFile(fileName, PlainTextFileType.INSTANCE, fileText)
-    OpenFileDescriptorFactory.getInstance(project).builder(lightFile).build().navigate(true)
+    NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(lightFile).build(), true)
   }
 }

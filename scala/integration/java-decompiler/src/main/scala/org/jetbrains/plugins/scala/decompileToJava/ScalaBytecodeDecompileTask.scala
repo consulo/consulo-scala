@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.decompileToJava
 
+import consulo.navigation.NavigationRunner
 import consulo.language.editor.FileHighlightingSetting
 import consulo.language.editor.highlight.HighlightLevelUtil
 import consulo.application.ApplicationManager
@@ -68,6 +69,6 @@ object ScalaBytecodeDecompileTask {
       HighlightLevelUtil.forceRootHighlighting(psiFile, FileHighlightingSetting.SKIP_HIGHLIGHTING)
     }
 
-    OpenFileDescriptorFactory.getInstance(project).builder(dummyFile).build().navigate(true)
+    NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(dummyFile).build(), true)
   }
 }

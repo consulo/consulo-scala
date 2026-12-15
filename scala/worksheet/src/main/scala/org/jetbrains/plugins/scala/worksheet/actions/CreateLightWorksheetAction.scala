@@ -36,7 +36,7 @@ final class CreateLightWorksheetAction extends AnAction(
     val fileType = worksheetScratchFileType
     val file = createScratchFile(project, s"scratch.${fileType.getDefaultExtension}", notNullize(text))
     if (file != null) {
-      FileEditorManager.getInstance(project).openFile(file, true)
+      FileEditorManager.getInstance(project).openFileAsync(file, true)
     }
   }
 

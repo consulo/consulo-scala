@@ -59,10 +59,12 @@ object TemplateUtils {
       case _ =>
         val virtualFile = element.getContainingFile.getVirtualFile
         val descriptor = OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(offset).build()
-        val editor = FileEditorManager.getInstance(project).openTextEditor(descriptor, true)
-        if (editor != null) {
-          executeWriteActionCommand()(startTemplate(editor))(using project)
-        }
+        // the editor is not available at once, the template is started in own command when the file is opened
+        FileEditorManager.getInstance(project).openTextEditorAsync(descriptor, true).whenCompleteAsync((editor: Editor, error: Throwable) => {
+          if (error == null && editor != null && !editor.isDisposed && !project.isDisposed) {
+            executeWriteActionCommand()(startTemplate(editor))(using project)
+          }
+        }, project.getUIAccess)
     }
   }
 }

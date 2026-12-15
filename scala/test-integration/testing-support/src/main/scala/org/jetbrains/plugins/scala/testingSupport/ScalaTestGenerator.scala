@@ -112,7 +112,7 @@ class ScalaTestGenerator extends TestGenerator {
     }
 
     val positionElement = typeDefinition.extendsBlock.templateBody.map(_.getFirstChild).getOrElse(typeDefinition)
-    CodeInsightUtil.positionCursor(project, file, positionElement)
+    CodeInsightUtil.positionCursorAsync(project, file, positionElement)
 
     addTestMethods(
       typeDefinition,

@@ -1,5 +1,6 @@
 package org.jetbrains.idea.devkit.scala
 
+import consulo.navigation.NavigationRunner
 import com.intellij.java.language.psi.PsiMethod
 import consulo.annotation.access.RequiredReadAction
 import consulo.annotation.component.ExtensionImpl
@@ -47,7 +48,7 @@ final class ScalaIconLibraryLineMarkerProvider extends LineMarkerProvider {
     if (pair == null) return null
 
     val navigationHandler: GutterIconNavigationHandler[PsiElement] =
-      (_: ComponentEvent[?], _: PsiElement) => OpenFileDescriptorFactory.getInstance(project).newBuilder(pair.getSecond).build().navigate(true)
+      (_: ComponentEvent[?], _: PsiElement) => NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).newBuilder(pair.getSecond).build(), true)
     new LineMarkerInfo[PsiElement](
       element,
       element.getTextRange,

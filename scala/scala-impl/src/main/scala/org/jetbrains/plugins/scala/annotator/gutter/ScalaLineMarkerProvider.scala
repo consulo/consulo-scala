@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.gutter
 
+import consulo.navigation.NavigationRunner
 import consulo.platform.base.icon.PlatformIconGroup
 
 import consulo.annotation.component.ExtensionImpl
@@ -480,7 +481,7 @@ private object GutterUtil {
                 .replace("to navigate", "on the keyword to navigate"), // Not internationalizable (which is somewhat OK).
             (_: ComponentEvent[?], _: PsiElement) =>
               Option(PsiNavigationSupport.getInstance.createNavigatable(companion.getProject,
-                companion.getContainingFile.getVirtualFile, companion.nameId.getPrevSiblingNotWhitespace.startOffset)).foreach(_.navigate(true)),
+                companion.getContainingFile.getVirtualFile, companion.nameId.getPrevSiblingNotWhitespace.startOffset)).foreach(NavigationRunner.navigate(companion.getProject, _, true)),
             Alignment.LEFT
           )
           NavigateAction.setNavigateAction(info, ScalaBundle.message("go.to.companion", nameOf(companion)), IdeActions.ACTION_GOTO_DECLARATION)

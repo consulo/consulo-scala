@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.lang.formatting.scalafmt.processors
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.language.codeStyle.CodeStyle
@@ -989,7 +990,7 @@ object ScalaFmtPreFormatProcessor {
         event.getDescription match {
           case `FileHrefAnchor` =>
             Option(file.getVirtualFile)
-              .foreach(vFile => OpenFileDescriptorFactory.getInstance(project).builder(vFile).offset(offset).build().navigate(true))
+              .foreach(vFile => NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(vFile).offset(offset).build(), true))
           case _ =>
         }
       }

@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.conversion
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
@@ -74,7 +75,7 @@ class ConvertJavaToScalaAction extends AnAction(
           if (dir.isWritable) {
             executeWriteActionCommand(ScalaConversionBundle.message("convert.to.scala")) {
               val scalaFile = convertToScalaFile(javaFile)
-              scalaFile.foreach(_.navigate(true))
+              scalaFile.foreach(NavigationRunner.navigate(javaFile.getProject, _, true))
             }(using javaFile.getProject)
           }
         case _ =>

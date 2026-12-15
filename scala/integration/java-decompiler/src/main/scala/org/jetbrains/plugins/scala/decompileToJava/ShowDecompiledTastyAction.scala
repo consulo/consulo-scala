@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.decompileToJava
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
@@ -44,7 +45,7 @@ class ShowDecompiledTastyAction extends AnAction(ScalaJavaDecompilerBundle.messa
     if (tastyFile == null)
       return
 
-    PsiNavigationSupport.getInstance().createNavigatable(project, tastyFile, -1).navigate(true)
+    NavigationRunner.navigate(project, PsiNavigationSupport.getInstance().createNavigatable(project, tastyFile, -1), true)
   }
 }
 

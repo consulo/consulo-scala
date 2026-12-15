@@ -1,5 +1,7 @@
 package org.jetbrains.plugins.scala.lang.psi.light
 
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{NavigateOptions, NavigationRequest, NavigationResult}
 import consulo.component.util.Iconable
 import consulo.ui.image.Image
 import consulo.navigation.ItemPresentation
@@ -310,17 +312,11 @@ class PsiClassWrapper(
     definition.getPresentation //todo: ?
   }
 
-  override def navigate(requestFocus: Boolean): Unit = {
-    definition.navigate(requestFocus)
-  }
+  override def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] =
+    definition.navigateAsync()
 
-  override def canNavigate: Boolean = {
-    definition.canNavigate
-  }
-
-  override def canNavigateToSource: Boolean = {
-    definition.canNavigateToSource
-  }
+  override def calcNavigateOptions(): NavigateOptions =
+    definition.calcNavigateOptions()
 
   override def getTextRange: TextRange = definition.getTextRange
 

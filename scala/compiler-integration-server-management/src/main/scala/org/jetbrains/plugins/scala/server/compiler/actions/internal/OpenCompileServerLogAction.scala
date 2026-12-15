@@ -1,5 +1,8 @@
 package org.jetbrains.plugins.scala.server.compiler.actions.internal
 
+import scala.jdk.CollectionConverters._
+import consulo.fileEditor.FileEditorOpenResult
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
@@ -49,13 +52,17 @@ final class OpenCompileServerLogAction extends DumbAwareAction(LocalizeValue.of(
     if (file != null) {
       VirtualFileUtil.markDirtyAndRefresh(true, false, false, file)
       invokeLater {
-        // upstream: FileEditorManager.requestOpenFile(file, FileEditorOpenRequest.withFocus(true)) + runWhenLoaded
-        FileEditorManager.getInstance(project).openFile(file, true).collectFirst { case editor: TextEditor => editor } match {
-          case Some(editor) =>
-            scrollToLastIDEStart(editor)
-          case _ =>
-            PsiNavigationSupport.getInstance.createNavigatable(project, file, -1).navigate(true)
-        }
+        // the editor is not available at once, it is scrolled when the file is opened
+        FileEditorManager.getInstance(project).openFileAsync(file, true).whenCompleteAsync((result: FileEditorOpenResult, error: Throwable) => {
+          if (error == null && result != null && !project.isDisposed) {
+            result.getEditors.asScala.collectFirst { case editor: TextEditor => editor } match {
+              case Some(editor) =>
+                scrollToLastIDEStart(editor)
+              case _ =>
+                NavigationRunner.navigate(project, PsiNavigationSupport.getInstance.createNavigatable(project, file, -1), true)
+            }
+          }
+        }, project.getUIAccess)
       }
     } else {
       val title = s"Cannot find '$logFilePath'"

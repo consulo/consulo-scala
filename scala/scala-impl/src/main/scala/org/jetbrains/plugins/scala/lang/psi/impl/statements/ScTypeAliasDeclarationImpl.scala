@@ -1,5 +1,7 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.statements
 
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{Navigatable, NavigationRequest, NavigationResult}
 import consulo.localize.LocalizeValue
 
 import consulo.ui.image.Image
@@ -37,12 +39,8 @@ final class ScTypeAliasDeclarationImpl private(stub: ScTypeAliasStub, node: ASTN
 
   override def isEffectivelyOpaque(implicit context: Context): Boolean = false
 
-  override def navigate(requestFocus: Boolean): Unit = {
-    val descriptor = EditSourceUtil.getDescriptor(this)
-    if (descriptor != null) {
-      descriptor.navigate(requestFocus)
-    }
-  }
+  override def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] =
+    Navigatable.navigationTo((_: NavigationRequest) => EditSourceUtil.getDescriptor(this))
 
   override def nameId: PsiElement = findChildByType[PsiElement](ScalaTokenTypes.tIDENTIFIER) match {
     case null => createIdentifier(getGreenStub.getName).getPsi

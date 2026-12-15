@@ -1015,9 +1015,7 @@ package object extensions {
       element.containingVirtualFile match {
         case Some(virtualFile) =>
           val descriptor = OpenFileDescriptorFactory.getInstance(project).builder(virtualFile).build()
-          // upstream: FileEditorManager.requestOpenTextEditor(descriptor, FileEditorOpenRequest.withFocus(true)) (async)
-          val editor = FileEditorManager.getInstance(project).openTextEditor(descriptor, true)
-          CompletableFuture.completedFuture(Option(editor))
+          FileEditorManager.getInstance(project).openTextEditorAsync(descriptor, true).thenApply[Option[Editor]](Option(_))
         case None =>
           CompletableFuture.completedFuture(Option.empty[Editor])
       }

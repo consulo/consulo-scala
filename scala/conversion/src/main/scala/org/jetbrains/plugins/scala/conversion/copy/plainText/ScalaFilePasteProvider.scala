@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.conversion.copy.plainText
 
+import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.ide.localize.IdeLocalize
@@ -253,7 +254,7 @@ final class ScalaFilePasteProvider extends FilePasteProvider {
 
         updatePackageStatement(psiFile, targetPsiDir)
 
-        OpenFileDescriptorFactory.getInstance(project).builder(psiFile.getVirtualFile).build().navigate(true)
+        NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(psiFile.getVirtualFile).build(), true)
       }
     }
     inWriteCommandAction { createAndOpenFile() }
@@ -275,7 +276,7 @@ final class ScalaFilePasteProvider extends FilePasteProvider {
 
         // Navigate to the insertion point
         val fileDescriptor = OpenFileDescriptorFactory.getInstance(project).builder(psiFile.getVirtualFile).offset(update.navigationOffset).build()
-        fileDescriptor.navigate(true)
+        NavigationRunner.navigate(project, fileDescriptor, true)
       }
     }
   }

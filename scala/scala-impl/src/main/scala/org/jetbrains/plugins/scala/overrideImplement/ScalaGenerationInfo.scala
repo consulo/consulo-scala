@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.overrideImplement
 
+import consulo.navigation.NavigationRunner
 import com.intellij.java.impl.codeInsight.generation.GenerationInfoBase
 import consulo.fileTemplate.{FileTemplate, FileTemplateManager}
 import consulo.codeEditor.Editor
@@ -123,7 +124,7 @@ object ScalaGenerationInfo {
     val point = editor.visualPositionToXY(editor.offsetToVisualPosition(offset))
     if (!editor.getScrollingModel.getVisibleArea.contains(point)) {
       member match {
-        case n: Navigatable => n.navigate(true)
+        case n: Navigatable => NavigationRunner.navigate(member.getProject, n, true)
         case _ =>
       }
     }

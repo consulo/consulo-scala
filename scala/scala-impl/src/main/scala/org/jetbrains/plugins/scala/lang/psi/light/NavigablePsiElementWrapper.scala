@@ -1,19 +1,18 @@
 package org.jetbrains.plugins.scala.lang.psi.light
 
+import consulo.util.concurrent.coroutine.Coroutine
+import consulo.navigation.{NavigateOptions, NavigationRequest, NavigationResult}
 import consulo.document.util.TextRange
 import consulo.language.psi.{NavigatablePsiElement, PsiElement, PsiFile}
 
 trait NavigablePsiElementWrapper[E <: NavigatablePsiElement] extends NavigatablePsiElement {
   val delegate: E
 
-  override final def navigate(requestFocus: Boolean): Unit =
-    delegate.navigate(requestFocus)
+  override final def navigateAsync(): Coroutine[NavigationRequest, NavigationResult] =
+    delegate.navigateAsync()
 
-  override final def canNavigate: Boolean =
-    delegate.canNavigate
-
-  override final def canNavigateToSource: Boolean =
-    delegate.canNavigateToSource
+  override final def calcNavigateOptions(): NavigateOptions =
+    delegate.calcNavigateOptions()
 
   override def getPrevSibling: PsiElement =
     delegate.getPrevSibling

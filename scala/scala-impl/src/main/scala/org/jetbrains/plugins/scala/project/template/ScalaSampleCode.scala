@@ -73,7 +73,7 @@ object ScalaSampleCode {
             val document = Application.get().runReadAction((() => FileDocumentManager.getInstance.getDocument(virtualFile)): Supplier[Document])
             uiAccess.give((() => {
               if (!project.isDisposed && document != null) {
-                FileEditorManager.getInstance(project).openFile(virtualFile, true)
+                FileEditorManager.getInstance(project).openFileAsync(virtualFile, true)
               }
             }): Runnable)
           }
