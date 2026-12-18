@@ -16,16 +16,17 @@
  */
 package org.jetbrains.plugins.scala.compat.codeInsight.intention.preview;
 
-import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.IntentionAction;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
-import consulo.util.dataholder.Key;
-import consulo.application.util.function.ThrowableComputable;
+import consulo.language.editor.FileModificationService;
+import consulo.language.editor.intention.IntentionAction;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.dataholder.Key;
 import consulo.util.lang.function.ThrowableRunnable;
+import consulo.util.lang.function.ThrowableSupplier;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
@@ -92,8 +93,7 @@ public final class IntentionPreviewUtils {
    * @return true if an element can be written
    */
   public static boolean prepareElementForWrite(PsiElement element) {
-    if (isPreviewElement(element)) return true;
-    return FileModificationService.getInstance().preparePsiElementForWrite(element);
+    return isPreviewElement(element) || FileModificationService.getInstance().preparePsiElementForWrite(element);
   }
 
   /**
@@ -120,9 +120,9 @@ public final class IntentionPreviewUtils {
    * @return result of the action
    * @throws E if action throws
    */
-  public static <T, E extends Throwable> T writeAndCompute(ThrowableComputable<T, E> action) throws E {
+  public static <T, E extends Throwable> T writeAndCompute(ThrowableSupplier<T, E> action) throws E {
     if (PREVIEW_EDITOR.get() != null) {
-      return action.compute();
+      return action.get();
     }
     else {
       return WriteAction.compute(action);
@@ -173,12 +173,12 @@ public final class IntentionPreviewUtils {
    * the original file of the preview {@code file}.
    *
    */
+  @RequiredReadAction
   public static <T extends PsiElement> @Nullable T toPreviewElementIfPreviewFile(PsiFile file, T element) {
     if (!isPreviewElement(file) || isPreviewElement(element)) return element;
     if (getOriginalFile(file) != element.getContainingFile()) return null;
     var range = element.getTextRange();
     //noinspection unchecked
-    return (T)PsiTreeUtil.findElementOfClassAtRange(file, range.getStartOffset(), range.getEndOffset(),
-                                                 element.getClass());
+    return (T)PsiTreeUtil.findElementOfClassAtRange(file, range.getStartOffset(), range.getEndOffset(), element.getClass());
   }
 }
