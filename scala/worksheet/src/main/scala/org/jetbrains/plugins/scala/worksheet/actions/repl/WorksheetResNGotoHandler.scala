@@ -27,8 +27,6 @@ final class WorksheetResNGotoHandler extends GotoDeclarationHandler {
       }
     }
   }
-
-  override def getActionText(context: DataContext): LocalizeValue = null
 }
 
 private object WorksheetResNGotoHandler {
