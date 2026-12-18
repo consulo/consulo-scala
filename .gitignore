@@ -4,3 +4,4 @@ sandbox/
 *.iml
 dependency-reduced-pom.xml
 tools/.cache/
+.consulo/
