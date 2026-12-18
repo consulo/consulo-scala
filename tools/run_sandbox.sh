@@ -38,25 +38,33 @@ fetch_plugin org.jetbrains.plugins.gradle
 
 # overlay: consulo.java modules changed locally for the port and not yet published (JvmLanguage in java-language-api,
 # debugger APIs in java-debugger-api/impl (async renderers, CompoundRendererProvider), the generate.tostring export of the plugin module consulo.java), console decoration (JavaConsoleDecorator) in java-execution-api/impl
-for artifact in consulo.java-java.language.api consulo.java-java.compiler.impl consulo.java-java.debugger.api consulo.java-java.debugger.impl consulo.java-java.execution.api consulo.java-java.execution.impl consulo.java; do
+for artifact in consulo.java-java.language.api consulo.java-java.compiler.impl consulo.java-java.debugger.api consulo.java-java.debugger.impl consulo.java-java.execution.api consulo.java-java.execution.impl consulo.java-java.analysis.impl consulo.java; do
   local_jar=$(ls ~/.m2/repository/consulo/plugin/$artifact/3-SNAPSHOT/$artifact-3-SNAPSHOT.jar)
   cp "$local_jar" "$DEPS/consulo.java/lib/$artifact-3-SNAPSHOT.jar"
   python3 "$REPO/tools/reindex_plugin_jar.py" "$DEPS/consulo.java" "$artifact-3-SNAPSHOT.jar"
 done
+
+# overlay: consulo-maven Maven server (runs in the Maven process with the jars of the selected Maven home); build it with
+# `mvn -o install -DskipTests -pl maven32-server-impl` in consulo-maven
+fetch_plugin org.jetbrains.idea.maven
+MAVEN_SERVER=org.jetbrains.idea.maven-maven32.server.impl-3-SNAPSHOT.jar
+cp ~/.m2/repository/consulo/plugin/org.jetbrains.idea.maven-maven32.server.impl/3-SNAPSHOT/$MAVEN_SERVER "$DEPS/org.jetbrains.idea.maven/lib/$MAVEN_SERVER"
+python3 "$REPO/tools/reindex_plugin_jar.py" "$DEPS/org.jetbrains.idea.maven" "$MAVEN_SERVER"
 
 # overlay: consulo-gradle modules changed locally for the port (Scala compiler plugins in the tooling ScalaModel,
 # GradleNotificationGroups in gradle-api); build them with `mvn install -DskipTests` in consulo-gradle (plugin with -o)
 GRADLE_M2=~/.m2/repository/consulo/plugin
 for module in "" -gradle.api -tooling.extension.api; do
   jar=org.jetbrains.plugins.gradle$module-3-SNAPSHOT.jar
+  [ -f "$GRADLE_M2/org.jetbrains.plugins.gradle$module/3-SNAPSHOT/$jar" ] || continue
   cp "$GRADLE_M2/org.jetbrains.plugins.gradle$module/3-SNAPSHOT/$jar" "$DEPS/org.jetbrains.plugins.gradle/lib/$jar"
   python3 "$REPO/tools/reindex_plugin_jar.py" "$DEPS/org.jetbrains.plugins.gradle" "$jar"
 done
 # the jars injected into the Gradle daemon by the import init script
-cp "$GRADLE_M2/org.jetbrains.plugins.gradle-tooling.extension.api/3-SNAPSHOT/org.jetbrains.plugins.gradle-tooling.extension.api-3-SNAPSHOT.jar" \
-  "$DEPS/org.jetbrains.plugins.gradle/gradle-rt/gradle-ext-api.jar"
-cp "$GRADLE_M2/org.jetbrains.plugins.gradle-tooling-extension.impl/3-SNAPSHOT/org.jetbrains.plugins.gradle-tooling-extension.impl-3-SNAPSHOT.jar" \
-  "$DEPS/org.jetbrains.plugins.gradle/gradle-rt/gradle-ext-impl.jar"
+for pair in tooling.extension.api:gradle-ext-api tooling-extension.impl:gradle-ext-impl; do
+  jar="$GRADLE_M2/org.jetbrains.plugins.gradle-${pair%%:*}/3-SNAPSHOT/org.jetbrains.plugins.gradle-${pair%%:*}-3-SNAPSHOT.jar"
+  [ -f "$jar" ] && cp "$jar" "$DEPS/org.jetbrains.plugins.gradle/gradle-rt/${pair#*:}.jar"
+done
 
 # bindings of deleted/renamed registered classes, which the incremental build would keep in target/
 python3 "$REPO/tools/clean_stale_bindings.py"
