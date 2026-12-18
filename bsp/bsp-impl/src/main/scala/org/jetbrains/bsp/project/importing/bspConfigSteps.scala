@@ -57,6 +57,36 @@ object bspConfigSteps {
   private[importing] def configName(config: BspConnectionDetails) =
     s"${config.getName} ${config.getVersion}"
 
+  /** Label of a connection file in a chooser. The file name tells apart files that launch the same server. */
+  private[importing] def connectionFileLabel(file: Path, details: BspConnectionDetails): String =
+    s"${configName(details)} (${file.getFileName})"
+
+  /**
+   * What choosing an entry of a connection chooser saves.
+   *
+   * @param preImportConfig `None` keeps the current pre-import task
+   */
+  private[importing] final case class ServerChoice(serverConfig: BspServerConfig, preImportConfig: Option[PreImportConfig])
+
+  /**
+   * Returns the labelled entries of a connection chooser: the given connection files, then the Bloop setups
+   * of the workspace ([[BloopSetup]], [[BloopSbtSetup]]). Bloop is offered only next to at least 2 files:
+   * with 1 file, that file is used without asking, and with none, the setup step offers Bloop.
+   */
+  private[importing] def serverChoices(
+    workspace: Path,
+    files: List[(Path, BspConnectionDetails)]
+  ): List[(String, ServerChoice)] = {
+    val fileChoices = files.map((file, details) => connectionFileLabel(file, details) -> ServerChoice(BspConfigFile(file), None))
+    val bloopChoices =
+      if (files.size < 2) Nil
+      else workspaceSetupChoices(workspace).collect {
+        case BloopSetup => configChoiceName(BloopSetup) -> ServerChoice(BloopConfig, Some(NoPreImport))
+        case BloopSbtSetup => configChoiceName(BloopSbtSetup) -> ServerChoice(BloopConfig, Some(BloopSbtPreImport))
+      }
+    fileChoices ++ bloopChoices
+  }
+
   def configSetupChoices(workspace: Path): List[ConfigSetup] = {
     val workspaceConfigs = workspaceSetupChoices(workspace)
     if (workspaceConfigs.nonEmpty) workspaceConfigs
@@ -92,6 +122,10 @@ object bspConfigSteps {
    * Computes [[BuilderConfigurationParameters]] for initial project setup/wizard flows.
    * If exactly one BSP config file exists, it returns early with `NoConfigSetup` pointing to that file.
    *
+   * If several BSP config files exist, the user chooses one of them ([[BspChooseConfigStep]] in the wizard,
+   * [[ChooseBspConnectionFileDialog]] on Open/Link). Nothing is generated, and the server config is left unchanged,
+   * so the build tool does not override the chosen file.
+   *
    * @todo the requirement for the JDK to be present seems unnecessary for all use cases.
    *       For example, Mill or Scala CLI config setups don't require the JDK.
    */
@@ -105,6 +139,8 @@ object bspConfigSteps {
     val (setup, preImport, server) =
       if workspaceBspConfigs.size == 1 then
         (NoConfigSetup, Some(NoPreImport), Some(BspConfigFile(workspaceBspConfigs.head._1)))
+      else if workspaceBspConfigs.size > 1 then
+        (NoConfigSetup, Some(NoPreImport), None)
       else
         computeConfigurationTuple(jdk, workspace, configSetup)
 
@@ -350,15 +386,17 @@ class BspChooseConfigStep extends WizardStep[ExternalModuleImportContext] {
   private def settings(context: ExternalModuleImportContext): BspProjectSettings =
     context.getProjectSettings.asInstanceOf[BspProjectSettings]
 
-  private def bspConfigs(context: ExternalModuleImportContext) =
-    BspConnectionConfig.allBspConfigs(Path.of(settings(context).getExternalProjectPath))
+  private def choices(context: ExternalModuleImportContext): List[(String, ServerChoice)] = {
+    val workspace = Path.of(settings(context).getExternalProjectPath)
+    serverChoices(workspace, BspConnectionConfig.allBspConfigs(workspace))
+  }
 
   @RequiredUIAccess
   override def getComponent(context: ExternalModuleImportContext, uiDisposable: Disposable): Component = {
     import scala.jdk.CollectionConverters.*
-    val names = bspConfigs(context).map { case (_, details) => configName(details) }
-    val list = ListBox.create(names.asJava)
-    if (names.nonEmpty) list.setValueByIndex(0)
+    val labels = choices(context).map(_._1)
+    val list = ListBox.create(labels.asJava)
+    if (labels.nonEmpty) list.setValueByIndex(0)
     list.setToolTipText(LocalizeValue.of(BspBundle.message("bsp.config.steps.choose.config.title.tooltip")))
     chooseBspConfig = Some(list)
     LabeledLayout.create(LocalizeValue.of(BspBundle.message("bsp.config.steps.choose.config.title")), list)
@@ -366,18 +404,18 @@ class BspChooseConfigStep extends WizardStep[ExternalModuleImportContext] {
 
   override def isVisible(context: ExternalModuleImportContext): Boolean =
     settings(context).getExternalProjectPath != null &&
-      settings(context).serverConfig == AutoConfig && bspConfigs(context).size > 1
+      settings(context).serverConfig == AutoConfig && choices(context).size > 1
 
   @RequiredUIAccess
   override def validateStep(context: ExternalModuleImportContext): CompletableFuture[?] = {
-    val configs = bspConfigs(context)
-    val configIndex =
-      if (configs.size == 1) 0
-      else chooseBspConfig.flatMap(list => Option(list.getValue)).map(name => configs.indexWhere { case (_, details) => configName(details) == name }).getOrElse(-1)
+    val entries = choices(context)
+    val chosen =
+      if (entries.size == 1) entries.headOption.map(_._2)
+      else chooseBspConfig.flatMap(list => Option(list.getValue)).flatMap(label => entries.collectFirst { case (`label`, choice) => choice })
 
-    if (configIndex >= 0) {
-      val (file, _) = configs(configIndex)
-      settings(context).serverConfig = BspConfigFile(file)
+    chosen.foreach { case ServerChoice(serverConfig, preImportConfig) =>
+      settings(context).serverConfig = serverConfig
+      preImportConfig.foreach(settings(context).preImportConfig = _)
     }
     CompletableFuture.completedFuture(null)
   }

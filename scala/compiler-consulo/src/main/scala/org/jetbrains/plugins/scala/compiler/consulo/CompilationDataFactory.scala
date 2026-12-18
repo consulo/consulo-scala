@@ -57,7 +57,7 @@ private object CompilationDataFactory {
         }
 
       val configuredScalaOptions = compilerSettings.getOptionsAsStrings(module.hasScala3)
-      val scalaOptions = semanticDbOptionsFor(configuredScalaOptions, project) ++ configuredScalaOptions
+      val scalaOptions = sourceRootOptionsFor(configuredScalaOptions, project, module.hasScala3) ++ configuredScalaOptions
       val javaOptions = javaOptionsFor(project, target)
 
       val classpathSet = classpath.toSet
@@ -116,27 +116,25 @@ private object CompilationDataFactory {
     withoutBooleans.toSeq
   }
 
-  private val SourceRootOptionScala2 = "-P:semanticdb:sourceroot"
-  private val SourceRootOptionScala3 = "-sourceroot"
-  private val SemanticDbOptionScala3 = "-Xsemanticdb"
+  private val SemanticDbPluginSourceRoot = "-P:semanticdb:sourceroot"
+  private val Scala3SourceRoot = "-sourceroot"
 
   /**
-   * When semantic db is enabled (via compiler plugin in Scala 2 or via compiler option in Scala3)
-   * the source root is set to the project base directory, unless it is configured explicitly
+   * * Scala 2: If -Xplugin:semanticdb-scalac is present, add -P:semanticdb:sourceroot:BASE_DIRECTORY if unspecified; see SCL-17519, SCL-20779
+   * * Scala 3: Add -sourceroot:BASE_DIRECTORY if unspecified; see SCL-26524
    */
-  private def semanticDbOptionsFor(configuredOptions: Seq[String], project: Project): Seq[String] = {
-    val isSemanticDbEnabledScala2 = configuredOptions.exists(isSemanticDbPluginOption)
-    val hasSemanticDbPluginSourceRootOptionScala2 = configuredOptions.exists(_.startsWith(SourceRootOptionScala2))
+  private def sourceRootOptionsFor(configuredOptions: Seq[String], project: Project, isScala3: Boolean): Seq[String] = {
+    def isSemanticDbPluginEnabled = configuredOptions.exists(isSemanticDbPluginOption)
+    def hasSemanticDbPluginSourceRoot = configuredOptions.exists(_.startsWith(SemanticDbPluginSourceRoot))
 
-    val isSemanticDbEnabledScala3 = configuredOptions.contains(SemanticDbOptionScala3)
-    val hasSemanticDbPluginSourceRootOptionScala3 = configuredOptions.contains(SourceRootOptionScala3)
+    def hasScala3SourceRoot = configuredOptions.exists(_.startsWith(Scala3SourceRoot))
 
-    val baseDirectory = Option(project.getBasePath).map(Path.of(_).toAbsolutePath.toString)
+    def baseDirectory = Option(project.getBasePath).map(Path.of(_).toAbsolutePath.toString)
 
-    if (isSemanticDbEnabledScala2 && !hasSemanticDbPluginSourceRootOptionScala2)
-      baseDirectory.map(dir => s"$SourceRootOptionScala2:$dir").toSeq
-    else if (isSemanticDbEnabledScala3 && !hasSemanticDbPluginSourceRootOptionScala3)
-      baseDirectory.map(dir => s"$SourceRootOptionScala3:$dir").toSeq
+    if (isScala3 && !hasScala3SourceRoot)
+      baseDirectory.map(dir => s"$Scala3SourceRoot:$dir").toSeq
+    else if (isSemanticDbPluginEnabled && !hasSemanticDbPluginSourceRoot)
+      baseDirectory.map(dir => s"$SemanticDbPluginSourceRoot:$dir").toSeq
     else
       Seq.empty
   }

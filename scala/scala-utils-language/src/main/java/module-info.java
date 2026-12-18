@@ -10,4 +10,5 @@ module org.intellij.scala.utils.language {
     requires consulo.annotation;
 
     exports org.jetbrains.plugins.scala.language.util;
+    exports org.jetbrains.plugins.scala.language.util.internal;
 }

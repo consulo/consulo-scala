@@ -92,7 +92,9 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     @Nullable val ideaProject: Project = taskId.findProject()
     val useShellImport = settings.useShellForImport && ideaProject != null
 
-    implicit val context: ImportContext = ImportContext(settings, projectRoot.platform, useShellImport)
+    val platform = projectRoot.platform
+    val rootMapping = SbtRootMapping.forRoot(projectRoot, platform)
+    implicit val context: ImportContext = ImportContext(settings, platform, useShellImport, rootMapping)
 
     if (isPreview) dummyProject(projectRoot, settings).toDataNode
     else {
@@ -825,7 +827,7 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     // whether by absolute or relative paths. The exception to this rule is when projects are declared using symlinks (SCL-24216).
     // That's why the root project is first attempted to be found via the buildPath,
     // and as a fallback, the shortest path is used.
-    val buildPath = Try(Path.of(buildURI)).toOption
+    val buildPath = Try(Path.of(buildURI)).toOption.map(context.rootMapping.map)
     val projectAtBuildPath = buildPath.flatMap { path =>
       projectInSameBuild.find(_.base.toPath == path)
     }
@@ -1279,7 +1281,7 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     val buildBaseDir: Path = buildBaseProject
       .map(_.base.toPath)
       .getOrElse {
-        if (build.uri.getScheme == "file") Path.of(build.uri.getPath)
+        if build.uri.getScheme == "file" then context.rootMapping.map(Path.of(build.uri.getPath))
         else projects.head.base.toPath // this really shouldn't happen
       }
 
@@ -1651,7 +1653,8 @@ object SbtProjectResolver {
   private[project] class ImportContext(
     executionSettings: SbtExecutionSettings,
     val platform: Platform,
-    val useShellImport: Boolean
+    val useShellImport: Boolean,
+    val rootMapping: SbtRootMapping
   ) {
     /**
      * @see [[SbtUtil#getRepoDir]]
@@ -1694,4 +1697,5 @@ object SbtProjectResolver {
 
   private[project] object ImportContext:
     given (context: ImportContext) => Platform = context.platform
+    given (context: ImportContext) => SbtRootMapping = context.rootMapping
 }

@@ -1,11 +1,14 @@
 package org.jetbrains.plugins.scala.compiler.highlighting.listeners
 
+import consulo.fileEditor.FileEditorManager
 import consulo.language.psi.event.{PsiTreeChangeAdapter, PsiTreeChangeEvent}
 import consulo.language.psi.{PsiFile, PsiManager}
 import consulo.module.content.ProjectFileIndex
 import consulo.project.Project
 import org.jetbrains.annotations.Nullable
-import org.jetbrains.plugins.scala.compiler.highlighting.services.CompilationLogicService
+import consulo.project.content.GeneratedSourcesFilter
+import consulo.virtualFileSystem.VirtualFile
+import org.jetbrains.plugins.scala.compiler.highlighting.services.{CompilationLogicService, TriggerService}
 import org.jetbrains.plugins.scala.compiler.highlighting.triggers.FileTrigger
 
 /**
@@ -37,8 +40,20 @@ private[highlighting] class CompilerHighlightingPsiChangeListener(project: Proje
           CompilationLogicService(project).fileModified(virtualFile)
         }
         FileTrigger.trigger(project, virtualFile, "psi change")
+        triggerSelectedFilesOtherThan(virtualFile)
       }
     }
+
+  /**
+   * Schedules the files in the selected editors, except `changed`, which may depend on it.
+   * Does nothing when `changed` is a generated source.
+   */
+  private def triggerSelectedFilesOtherThan(changed: VirtualFile): Unit =
+    val others = FileEditorManager.getInstance(project).getSelectedFiles.filter(_ != changed)
+    if others.nonEmpty && !GeneratedSourcesFilter.isGeneratedSourceByAnyFilter(changed, project) then
+      others.foreach(selected =>
+        TriggerService(project).schedule(selected, s"[${selected.getPresentableName}] ${changed.getPresentableName} changed")
+      )
 
 private[highlighting] object CompilerHighlightingPsiChangeListener:
   def register(project: Project): Unit =

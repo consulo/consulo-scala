@@ -214,6 +214,7 @@ object ScalaSyntaxHighlighter {
       TokenSet.create(SCALA_DOC_COMMENT) -> DOC_COMMENT,
       KEYWORDS -> KEYWORD,
       SOFT_KEYWORDS -> KEYWORD,
+      CAPTURE_FILTER_KEYWORDS -> KEYWORD,
       NUMBER_TOKEN_SET -> NUMBER,
       tVALID_STRING_ESCAPE -> VALID_STRING_ESCAPE,
       tINVALID_CHARACTER_ESCAPE -> INVALID_STRING_ESCAPE,
@@ -465,14 +466,15 @@ object ScalaSyntaxHighlighter {
       tokenType match {
         case XML_END_TAG_START =>
           isInClosingTag = true
+          tagMatch = false
         case XML_EMPTY_ELEMENT_END =>
           if (!openingTags.empty) {
-            openingTags.pop
+            openingTags.pop()
           }
         case XML_TAG_END if isInClosingTag =>
           isInClosingTag = false
           if (tagMatch) {
-            openingTags.pop
+            openingTags.pop()
           }
         case XML_NAME if afterStartTagStart || isInClosingTag =>
           if (!isInClosingTag) {

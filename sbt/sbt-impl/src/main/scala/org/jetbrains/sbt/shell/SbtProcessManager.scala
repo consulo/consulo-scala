@@ -299,7 +299,7 @@ final class SbtProcessManager @Inject()(project: Project) extends Disposable {
 
      Behavior:
        - New shell: applies on both Unix and Windows.
-       - Old shell: applies on Windows only.
+       - Old shell: applies on Windows only, in tests as well, which otherwise see the sbt output wrapped at 80 columns.
 
      Dynamic window size adjustments can be done in the custom TTY connector (see [[createTerminalConsole]]).
      */
@@ -366,9 +366,9 @@ final class SbtProcessManager @Inject()(project: Project) extends Disposable {
       case Some(pd) =>
         log.debug("requestTaskCancellation start: terminateProcessGracefully...")
 
-        sendSigIntOrDestroy(pd.processHandler)
+        val interrupted = interruptIfAlive(pd.processHandler)
 
-        log.debug("requestTaskCancellation finish")
+        log.debug(s"requestTaskCancellation finish: interrupted=$interrupted")
       case _ =>
         log.debug("requestTaskCancellation: skipping (no process data available)")
     }
@@ -552,11 +552,29 @@ final class SbtProcessManager @Inject()(project: Project) extends Disposable {
     updateProcessData(activateSbtShellToolWindowOnStartup = true)
   }
 
+  /**
+   * Sends Ctrl+C (Windows) or SIGINT (Unix) to the process, unless it has already exited.
+   *
+   * On Windows, the old sbt shell runs under winpty, whose process reports PID -1 once it has exited. WinP would run
+   * `sendctrlc.exe -1`, which attaches to its parent's console (-1 is `ATTACH_PARENT_PROCESS`) and sends Ctrl+C to every
+   * process on it: the IDE, or the test JVM in tests.
+   *
+   * @return `false` if the process has already exited and wasn't interrupted
+   */
+  private def interruptIfAlive(processHandler: NativeProcessHandler): Boolean = {
+    val process = processHandler.getProcess
+    if (process.pid() <= 0 || !process.isAlive) false
+    else {
+      sendSigIntOrDestroy(processHandler)
+      true
+    }
+  }
+
   //TODO: extract common "retry" utilities
   private def terminateProcessGracefully(processHandler: NativeProcessHandler): Unit = {
     val process = processHandler.getProcess
     def attemptTermination(): Unit =
-      sendSigIntOrDestroy(processHandler)
+      interruptIfAlive(processHandler)
 
     // 1 try and 4 retries, will wait 3 seconds, 6 seconds, 9 seconds and 12 seconds between each retry
     // before finally giving up and stopping the process by force

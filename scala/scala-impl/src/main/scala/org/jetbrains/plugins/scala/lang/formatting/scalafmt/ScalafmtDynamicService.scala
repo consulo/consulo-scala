@@ -30,10 +30,15 @@ trait ScalafmtDynamicService {
     progressListener: DownloadProgressListener = NoopProgressListener
   ): ResolveResult
 
+  /**
+   * Starts resolving the requested formatter, downloading it when necessary.
+   *
+   * @param onResolved completion callback, which may run on EDT or a background thread;
+   *                   callers must dispatch UI updates themselves
+   */
   def resolveAsync(
     version: ScalafmtVersion,
     project: Project,
-    @RequiresEdt
     onResolved: Either[ScalafmtResolveError, ScalafmtReflect] => Unit = _ => ()
   ): Unit
 

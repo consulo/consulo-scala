@@ -13,8 +13,8 @@ import consulo.language.psi.PsiElement
 import consulo.util.io.URLUtil
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.extensions.{inWriteAction, _}
-import org.jetbrains.plugins.scala.util.internal.I18nBundleContent
-import org.jetbrains.plugins.scala.util.internal.I18nBundleContent.{BundleInfo, BundleUsageInfo, Entry}
+import org.jetbrains.plugins.scala.language.util.internal.I18nBundleContent
+import org.jetbrains.plugins.scala.language.util.internal.I18nBundleContent.{BundleInfo, BundleUsageInfo, Entry}
 
 object BundleExtraction {
 
@@ -25,7 +25,7 @@ object BundleExtraction {
   def executeBundleExtraction(element: PsiElement, parts: Seq[ExtractPart], project: Project)(f: BundleExtractionInfo => Unit): Unit = {
     val showErrorDialog = Messages.showErrorDialog(project, _: String, _: String)
     val BundleUsageInfo(elementPath, srcRoot, _, maybeBundlePath) =
-      I18nBundleContent.findBundlePathFor(element) match {
+      element.containingVirtualFile.flatMap(file => I18nBundleContent.findBundlePathFor(file.getPath)) match {
         case Some(info) => info
         case None =>
           val elementPath = element.containingVirtualFile.fold("<memory-only file>")(_.getCanonicalPath)

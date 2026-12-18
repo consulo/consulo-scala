@@ -6,10 +6,9 @@ import consulo.virtualFileSystem.VirtualFile
 import consulo.language.psi.{PsiElement, PsiFile}
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
 import org.jetbrains.annotations.NonNls
-import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicConfigService.ConfigResolveResult
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicService.ScalafmtResolveError
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtNotifications.FmtVerbosity
-import org.scalafmt.dynamic.{ScalafmtReflectConfig, ScalafmtVersion}
+import org.scalafmt.dynamic.ScalafmtReflectConfig
 
 @ServiceAPI(ComponentScope.PROJECT)
 trait ScalafmtDynamicConfigService {
@@ -30,14 +29,6 @@ trait ScalafmtDynamicConfigService {
     verbosity: FmtVerbosity = FmtVerbosity.Verbose,
     resolveFast: Boolean = false
   ): Option[ScalafmtReflectConfig]
-
-  def resolveConfigAsync(
-    configFile: VirtualFile,
-    version: ScalafmtVersion,
-    verbosity: FmtVerbosity,
-    @RequiresEdt
-    onResolveFinished: ConfigResolveResult => Unit
-  ): Unit
 
   def isFileIncludedInProject(file: PsiFile, config: ScalafmtReflectConfig): Boolean
 

@@ -13,6 +13,7 @@ import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiFile, PsiManager
 import consulo.logging.Logger
 import consulo.project.Project
 import consulo.virtualFileSystem.VirtualFile
+import consulo.ui.annotation.RequiredUIAccess
 import jakarta.inject.{Inject, Singleton}
 import org.jetbrains.jps.incremental.scala.shared.Client.PosInfo
 import org.jetbrains.plugins.scala.compiler.highlighting.core.CompilerGeneratedStateManager
@@ -162,10 +163,10 @@ final class ExternalHighlightersService @Inject()(project: Project) {
     updater.eraseAllHighlightings()
   }
 
-  def eraseHighlightings(editor: Editor): Unit = {
+  /** Removes the compiler highlighters from the editor. */
+  @RequiredUIAccess
+  def eraseEditorHighlightings(editor: Editor): Unit =
     updater.eraseEditorHighlightings(editor)
-    updater.clearWolfProblems(editor.getVirtualFile)
-  }
 
   def clearWolfProblems(file: VirtualFile): Unit =
     updater.clearWolfProblems(file)

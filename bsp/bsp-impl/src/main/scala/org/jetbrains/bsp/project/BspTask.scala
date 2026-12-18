@@ -12,6 +12,7 @@ import consulo.project.Project
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
 import org.jetbrains.bsp.BspUtil.*
 import org.jetbrains.bsp.project.BspTask.BspTarget
+import org.jetbrains.bsp.impl.protocol.session.Bsp4JJobFailure
 import org.jetbrains.bsp.impl.protocol.session.BspSession.{BspServer, NotificationAggregator, ProcessLogger}
 import org.jetbrains.bsp.impl.protocol.{BspCommunication, BspJob, BspNotifications}
 import org.jetbrains.bsp.{BSP, BspBundle}
@@ -49,8 +50,6 @@ class BspTask[T](project: Project,
 
   private val diagnostics: mutable.Map[URI, List[Diagnostic]] = mutable.Map.empty
 
-  private val communications: mutable.Set[BspCommunication] = mutable.Set.empty
-
   import BspNotifications._
   private def notifications(implicit reporter: BuildReporter): NotificationAggregator[BuildMessages] =
     (messages, notification) => notification match {
@@ -87,10 +86,8 @@ class BspTask[T](project: Project,
     resultPromise.failure(error)
   }
 
-  override def onCancel(): Unit = {
-    communications.foreach(_.cancelSessionCreation())
+  override def onCancel(): Unit =
     resultPromise.tryFailure(new ProcessCanceledException())
-  }
 
   override def run(indicator: ProgressIndicator): Unit = {
     implicit val reporter: BuildReporter =
@@ -117,7 +114,6 @@ class BspTask[T](project: Project,
     val buildJobs = targetByWorkspace.map { case (workspace, targets) =>
       val targetsToClean = targetToCleanByWorkspace.getOrElse(workspace, List.empty)
       val communication: BspCommunication = BspCommunication.forWorkspace(Path.of(workspace), project)
-      communications.add(communication)
       communication.run(
         { case (server, serverInfo) => buildRequests(targets, targetsToClean)(using server, reporter) },
         BuildMessages.empty,
@@ -136,6 +132,9 @@ class BspTask[T](project: Project,
       }.recover {
         case _: ProcessCanceledException =>
           BuildMessages.empty.status(BuildMessages.Canceled)
+        // A failed job wraps its error together with the BSP messages received before the failure, e.g. during startup.
+        case Bsp4JJobFailure(cause: Exception, messages: BuildMessages) =>
+          messages.exception(cause)
         case NonFatal(x: Exception) =>
           BuildMessages.empty
             .status(BuildMessages.Error)
@@ -156,8 +155,6 @@ class BspTask[T](project: Project,
       reporter.finishWithFailure(combinedMessages.exceptions.head)
     }
     else reporter.finish(combinedMessages)
-
-    communications.clear()
 
     ExternalSystemVfsUtil.refreshRoots(project, BSP.ProjectSystemId, indicator)
     resultPromise.trySuccess(combinedMessages)

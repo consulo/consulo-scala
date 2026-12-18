@@ -110,7 +110,7 @@ object LatestScalaVersions {
   val Scala_3_1  = new ScalaVersion(ScalaLanguageLevel.Scala_3_1, "3")
   val Scala_3_2  = new ScalaVersion(ScalaLanguageLevel.Scala_3_2, "2")
   val Scala_3_3 = new ScalaVersion(ScalaLanguageLevel.Scala_3_3, "9")
-  val Scala_3_4 = new ScalaVersion(ScalaLanguageLevel.Scala_3_4, "2")
+  val Scala_3_4 = new ScalaVersion(ScalaLanguageLevel.Scala_3_4, "3")
   val Scala_3_5 = new ScalaVersion(ScalaLanguageLevel.Scala_3_5, "2")
   val Scala_3_6 = new ScalaVersion(ScalaLanguageLevel.Scala_3_6, "4")
   val Scala_3_7 = new ScalaVersion(ScalaLanguageLevel.Scala_3_7, "4")
@@ -129,10 +129,10 @@ object LatestScalaVersions {
   // Release candidates
   //
   // Scala LTS RC
-  val Scala_3_LTS_RC: ScalaVersion = Scala_3_3
+  val Scala_3_LTS_RC: ScalaVersion = new ScalaVersion(ScalaLanguageLevel.Scala_3_3, "10-RC1")
 
   // Scala Next RC
-  val Scala_3_Next_RC: ScalaVersion = Scala_3_10
+  val Scala_3_Next_RC: ScalaVersion = new ScalaVersion(ScalaLanguageLevel.Scala_3_10, "2-RC2")
 
   val allScala2: Seq[ScalaVersion] = Seq(
     Scala_2_9,

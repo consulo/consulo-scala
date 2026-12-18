@@ -474,7 +474,6 @@ open module org.intellij.scala {
     exports org.jetbrains.plugins.scala.uiTests.backend;
     exports org.jetbrains.plugins.scala.util;
     exports org.jetbrains.plugins.scala.util.compile;
-    exports org.jetbrains.plugins.scala.util.internal;
     exports org.jetbrains.plugins.scala.util.teamcity;
     exports org.jetbrains.plugins.scala.util.ui;
     exports org.jetbrains.plugins.scala.util.ui.distribution;

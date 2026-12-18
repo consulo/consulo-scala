@@ -109,7 +109,7 @@ final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesH
                                                   elementsToMove: Array[PsiElement],
                                                   callback: MoveCallback): MoveClassesOrPackagesProcessor = {
 
-          new MoveClassesOrPackagesProcessor(project, elementsToMove, destination, isSearchInComments, searchTextOccurences, callback)
+          new ScalaMoveClassesOrPackagesProcessor(project, elementsToMove, destination, isSearchInComments, searchTextOccurences, callback)
         }
       }
 
@@ -135,6 +135,16 @@ final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesH
     new MoveClassesOrPackagesToNewDirectoryDialog(directory, elementsToMove, moveCallback) {
       protected override def createCenterPanel(): JComponent = {
         addMoveCompanionChb(super.createCenterPanel(), elementsToMove)
+      }
+
+      protected override def createMoveClassesOrPackagesProcessor(project: Project,
+                                                                  elements: Array[PsiElement],
+                                                                  moveDestination: MoveDestination,
+                                                                  searchInComments: Boolean,
+                                                                  searchInNonJavaFiles: Boolean,
+                                                                  moveCallback: MoveCallback): MoveClassesOrPackagesProcessor = {
+
+        new ScalaMoveClassesOrPackagesProcessor(project, elements, moveDestination, searchInComments, searchInNonJavaFiles, moveCallback)
       }
     }
   }

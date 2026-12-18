@@ -12,6 +12,7 @@ import consulo.util.lang.StringUtil.convertLineSeparators
 import com.intellij.java.language.LanguageLevel
 import com.intellij.java.language.psi.{JVMElementFactory, PsiAnnotation, PsiClass, PsiClassInitializer, PsiClassType, PsiField, PsiMethod, PsiParameter, PsiParameterList, PsiPrimitiveType, PsiSubstitutor, PsiType, PsiTypeParameter, PsiTypeParameterList, PsiTypeParameterListOwner}
 import consulo.language.file.LanguageFileViewProviderFactory
+import consulo.language.impl.file.SingleRootFileViewProvider
 import consulo.language.version.LanguageVersionUtil
 import consulo.language.psi.{PsiComment, PsiElement, PsiManager}
 import com.intellij.java.language.impl.psi.impl.compiled.ClsParameterImpl
@@ -1485,6 +1486,12 @@ object ScalaPsiElementFactory {
       fileViewProviderFactory.createFileViewProvider(lightVirtualFile, language, PsiManager.getInstance(ctx.getProject), eventSystemEnabled)
 
     val scalaFile = new ScalaFileImpl(viewProvider)
+    // Otherwise the view provider creates and parses a file of its own when asked for its PSI,
+    // for example by a LocalSearchScope, and that file would not have these features.
+    viewProvider match {
+      case provider: SingleRootFileViewProvider => provider.forceCachedPsi(scalaFile)
+      case _ =>
+    }
     scalaFile.putUserData(SyntheticFileKey, true)
 
     val project = ctx.getProject

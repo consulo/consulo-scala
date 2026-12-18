@@ -7,6 +7,7 @@ import consulo.util.lang.StringUtil.defaultIfEmpty
 import consulo.virtualFileSystem.VirtualFile
 import consulo.util.lang.SystemProperties
 import org.jetbrains.bsp.{BspBundle, BspErrorMessage}
+import org.jetbrains.bsp.settings.BspProjectSettings.{AutoConfig, BloopConfig, BspConfigFile, BspServerConfig}
 import org.jetbrains.plugins.scala.extensions.PathExt
 
 import java.nio.file.{Files, Path}
@@ -24,6 +25,16 @@ object BspConnectionConfig {
       bspDir.children().filter(f => isJsonFile(f.getFileName.toString)).toList
     }
     else List.empty
+  }
+
+  /** Returns the explicit connection file, or the sole workspace file in AutoConfig. */
+  private[protocol] def selectedConnectionFile(config: BspServerConfig, workspaceFiles: => Seq[Path]): Option[Path] = config match {
+    case BspConfigFile(path) => Some(path)
+    case AutoConfig => workspaceFiles match {
+      case Seq(file) => Some(file)
+      case _ => None
+    }
+    case BloopConfig => None
   }
 
   /** Checks if the given file is a `.bsp` directory containing any connection file. */
@@ -80,10 +91,17 @@ object BspConnectionConfig {
     files.map { f => readConnectionFile(f)(using gson).map((f, _)) }
   }
 
+  /**
+   * Reads a BSP connection file.
+   *
+   * An empty file or a file containing only JSON `null` counts as unreadable: Gson returns `null` for it,
+   * and such an entry cannot be used to connect or to show in a connection file chooser.
+   */
   def readConnectionFile(file: Path)(implicit gson: Gson): Try[BspConnectionDetails] = {
     if (Files.isReadable(file)) {
       Using(Files.newBufferedReader(file)) { reader =>
-        gson.fromJson(reader, classOf[BspConnectionDetails])
+        Option(gson.fromJson(reader, classOf[BspConnectionDetails]))
+          .getOrElse(throw BspErrorMessage(BspBundle.message("bsp.protocol.file.empty", file)))
       }
     } else Failure(BspErrorMessage(BspBundle.message("bsp.protocol.file.not.readable", file)))
   }
