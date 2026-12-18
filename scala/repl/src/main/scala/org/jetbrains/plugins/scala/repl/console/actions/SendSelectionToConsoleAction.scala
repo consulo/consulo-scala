@@ -4,7 +4,7 @@ import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
 import consulo.ui.ex.action.{ActionUpdateThread, AnAction, AnActionEvent, AnActionWithSyncUpdate}
-import consulo.codeEditor.Editor
+import consulo.codeEditor.{Editor, EditorKeys}
 import consulo.project.Project
 import consulo.document.util.TextRange
 import org.jetbrains.plugins.scala.actions.ScalaActionUtil
@@ -27,7 +27,7 @@ class SendSelectionToConsoleAction extends AnAction(
     val isVisibleAndEnabled = (for {
       scalaFile <- ScalaActionUtil.getFileFrom(e).filterByType[ScalaFile]
 
-      editor <- Option(e.getData(Editor.KEY))
+      editor <- Option(e.getData(EditorKeys.EDITOR_SNAPSHOT))
       if editor.getSelectionModel.hasSelection
 
       console <- Option(ScalaConsoleInfo.getConsole(scalaFile.getProject))
