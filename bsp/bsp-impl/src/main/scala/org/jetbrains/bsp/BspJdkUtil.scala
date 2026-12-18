@@ -2,7 +2,7 @@ package org.jetbrains.bsp
 
 import com.intellij.java.language.projectRoots.JavaSdkType
 import consulo.application.progress.ProgressManager
-import consulo.application.util.function.ThrowableComputable
+import consulo.util.lang.function.ThrowableSupplier
 import consulo.content.bundle.{Sdk, SdkTable, SdkUtil}
 import consulo.externalSystem.util.ExternalSystemApiUtil
 import consulo.java.language.module.extension.JavaModuleExtension
@@ -59,7 +59,7 @@ object BspJdkUtil {
     val jdkType = JavaSdkType.getDefaultJavaSdkType
 
     val detectedJavaHomes: Seq[(Path, JavaVersion)] = ProgressManager.getInstance.runProcessWithProgressSynchronously(
-      (() => SbtProcessJdkGuesser.findAllExistingJavaPaths(jdkType, platform)): ThrowableComputable[Seq[(Path, JavaVersion)], Exception],
+      (() => SbtProcessJdkGuesser.findAllExistingJavaPaths(jdkType, platform)): ThrowableSupplier[Seq[(Path, JavaVersion)], Exception],
       BspBundle.message("bsp.import.detecting.jdk"),
       true,
       project.orNull
