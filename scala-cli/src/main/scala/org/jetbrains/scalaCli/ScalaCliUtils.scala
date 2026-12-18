@@ -1,7 +1,7 @@
 package org.jetbrains.scalaCli
 
 import org.jetbrains.sbt.platform
-import consulo.application.util.function.ThrowableComputable
+import consulo.util.lang.function.ThrowableSupplier
 import consulo.process.ProcessHandlerBuilder
 import consulo.process.cmd.GeneralCommandLine
 import consulo.process.util.CapturingProcessRunner
@@ -25,7 +25,7 @@ private[scalaCli] object ScalaCliUtils {
         val indicator = ProgressManager.getInstance.getProgressIndicator
         if (indicator == null) false
         else detectScalaCliInstallKind(workspace, indicator).nonEmpty
-      }): ThrowableComputable[Boolean, RuntimeException],
+      }): ThrowableSupplier[Boolean, RuntimeException],
       ScalaCliBundle.message("scala.cli.detecting"),
       true,
       null

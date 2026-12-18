@@ -22,7 +22,7 @@ import consulo.navigation.OpenFileDescriptorFactory
 import consulo.component.ProcessCanceledException
 import consulo.application.progress.ProgressManager
 import consulo.project.{DumbService, Project}
-import consulo.application.util.function.{Computable, ThrowableComputable}
+import consulo.util.lang.function.ThrowableSupplier
 import consulo.disposer.Disposer
 import consulo.util.lang.ref.Ref
 import consulo.document.util.TextRange
@@ -1526,7 +1526,7 @@ package object extensions {
 
   implicit def toProcessor[T](action: T => Boolean): Predicate[T] = (t: T) => action(t)
 
-  implicit def toComputable[T](action: => T): consulo.application.util.function.Computable[T] = () => action
+  implicit def toSupplier[T](action: => T): java.util.function.Supplier[T] = () => action
 
   implicit def toCallable[T](action: => T): Callable[T] = () => action
 
@@ -1643,8 +1643,8 @@ package object extensions {
   def withProgressSynchronouslyTry[T](title: String, canBeCanceled: Boolean = false)(body: ProgressManager => T): Try[T] = {
     val manager = ProgressManager.getInstance
     catching(classOf[Exception]).withTry {
-      manager.runProcessWithProgressSynchronously(new ThrowableComputable[T, Exception] {
-        override def compute: T = body(manager)
+      manager.runProcessWithProgressSynchronously(new ThrowableSupplier[T, Exception] {
+        override def get: T = body(manager)
       }, title, canBeCanceled, null)
     }
   }

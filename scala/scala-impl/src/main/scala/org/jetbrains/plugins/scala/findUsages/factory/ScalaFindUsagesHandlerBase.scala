@@ -43,8 +43,6 @@ class ScalaFindUsagesHandlerBase(
     options.getOrElse(super.getFindUsagesOptions(dataContext))
   }
 
-  override def supportConsuloUI(): Boolean = true
-
   override def createFindUsagesDialogDescriptor(
     dataContext:      DataContext,
     isSingleFile:     Boolean,
