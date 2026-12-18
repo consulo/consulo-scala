@@ -27,7 +27,7 @@ import java.{util => ju}
 import javax.swing._
 import scala.annotation.nowarn
 
-@ExtensionImpl(order = "first, after scalaMoveMembersHandler")
+@ExtensionImpl(order = "after scalaMoveMembersHandler, before MoveAnonymousToInnerHandler, before MoveInnerToUpperOrMembersHandler, before MoveInnerToUpperHandler, before MoveMembersHandler, before MoveInstanceMethodHandlerDelegate, before JavaMoveClassesOrPackagesHandler, before moveJavaFileOrDir, before moveFileOrDir")
 final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesHandler {
   override def doMove(project: Project, elements: Array[PsiElement], targetContainer: PsiElement, callback: MoveCallback): Unit = {
     def refactoringIsNotSupported(): Unit = {

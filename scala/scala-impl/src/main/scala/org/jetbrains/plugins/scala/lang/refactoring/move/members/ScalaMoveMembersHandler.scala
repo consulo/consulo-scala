@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil
 import org.jetbrains.plugins.scala.api.NlsString
 import org.jetbrains.plugins.scala.ScalaBundle
 
-@ExtensionImpl(id = "scalaMoveMembersHandler", order = "first, after scalaMoveAnonymousToInnerDelegate")
+@ExtensionImpl(id = "scalaMoveMembersHandler", order = "after scalaMoveAnonymousToInnerDelegate, before MoveAnonymousToInnerHandler, before MoveInnerToUpperOrMembersHandler, before MoveInnerToUpperHandler, before MoveMembersHandler, before MoveInstanceMethodHandlerDelegate, before JavaMoveClassesOrPackagesHandler, before moveJavaFileOrDir, before moveFileOrDir")
 class ScalaMoveMembersHandler extends MoveHandlerDelegate {
 
   override def tryToMove(element: PsiElement, project: Project, dataContext: DataContext, reference: PsiReference, editor: Editor): Boolean = {

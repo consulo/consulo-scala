@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaFileImpl
 
 // Basically just a wrapper around Java implementation that calls `ScalaFileImpl.performMoveRefactoring` on move
-@ExtensionImpl(id = "moveScalaFileOrDir", order = "first, before moveJavaFileOrDir")
+@ExtensionImpl(id = "moveScalaFileOrDir", order = "before MoveAnonymousToInnerHandler, before MoveInnerToUpperOrMembersHandler, before MoveInnerToUpperHandler, before MoveMembersHandler, before MoveInstanceMethodHandlerDelegate, before JavaMoveClassesOrPackagesHandler, before moveJavaFileOrDir, before moveFileOrDir")
 final class ScalaMoveFilesOrDirectoriesHandler extends MoveFilesOrDirectoriesHandler {
   private lazy val javaHandler: JavaMoveFilesOrDirectoriesHandler = new JavaMoveFilesOrDirectoriesHandler
 
