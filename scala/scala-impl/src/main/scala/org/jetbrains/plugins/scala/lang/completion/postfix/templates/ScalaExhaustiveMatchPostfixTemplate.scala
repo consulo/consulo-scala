@@ -21,7 +21,7 @@ import org.jetbrains.plugins.scala.lang.surroundWith.surrounders.expression.Scal
  * @see [[ScalaMatchPostfixTemplate]]
  */
 final class ScalaExhaustiveMatchPostfixTemplate(
-  alias: String = ScalaExhaustiveMatchPostfixTemplate.alias
+  alias: String = ScalaExhaustiveMatchPostfixTemplate.exhaustiveAlias
 ) extends PostfixTemplate(
   null,
   alias,
