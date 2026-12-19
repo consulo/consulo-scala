@@ -4,14 +4,16 @@ import consulo.annotation.component.ActionImpl
 import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
 import consulo.annotation.component.ActionRefAnchor
-
-import consulo.ui.ex.action.{ActionUpdateThread, AnAction, AnActionEvent, AnActionWithSyncUpdate}
+import consulo.ui.ex.action.{ActionUpdateThread, AnAction, AnActionEvent, AnActionWithAsyncUpdate, AnActionWithSyncUpdate}
 import consulo.language.editor.CommonDataKeys
-import consulo.codeEditor.Editor
+import consulo.codeEditor.{Editor, EditorKeys}
 import consulo.ui.ex.CopyPasteManager
 import consulo.project.Project
 import consulo.language.editor.util.PsiUtilBase
 import consulo.language.psi.{PsiComment, PsiElement, PsiWhiteSpace}
+import consulo.module.extension.ModuleExtensionHelper
+import consulo.ui.ex.action.coroutine.ActionSafeReadLock
+import consulo.util.concurrent.coroutine.Coroutine
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.actions.utils.TaskRunnerWithLoadingProgress
@@ -24,18 +26,22 @@ import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.{TypeResult, Typeable}
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
+import org.jetbrains.plugins.scala.project.extension.ScalaModuleExtension
 
 import scala.annotation.tailrec
 
 @ActionImpl(id = "Scala.CopyType", parents = Array(new ActionParentRef(value = new ActionRef(id = "Copy.Paste.Special"), anchor = ActionRefAnchor.AFTER, relatedToAction = new ActionRef(id = "CopyReference"))))
-final class CopyTypeAction extends AnAction(ScalaBundle.message("copy.scala.type")) with AnActionWithSyncUpdate {
-  override def getActionUpdateThread: ActionUpdateThread = ActionUpdateThread.BGT
+final class CopyTypeAction extends AnAction(ScalaBundle.message("copy.scala.type")) with AnActionWithAsyncUpdate {
+  override def updateAsync(e: AnActionEvent): Coroutine[_, _] = {
+    ActionSafeReadLock.apply(e, p => {
+      val project = e.getData(Project.KEY);
+      p.setEnabledAndVisible(ModuleExtensionHelper.getInstance(project).hasModuleExtension(classOf[ScalaModuleExtension]))
+    }, p => {
+      p.setVisible(isInScalaFile(e))
 
-  override def update(e: AnActionEvent): Unit = {
-    e.getPresentation.setVisible(isInScalaFile(e))
-
-    val typeableElement = getSelectedTypeableElement(e)
-    e.getPresentation.setEnabled(typeableElement.isDefined)
+      val typeableElement = getSelectedTypeableElement(e)
+      p.setEnabled(typeableElement.isDefined)
+    }).toCoroutine;
   }
 
   override def actionPerformed(event: AnActionEvent): Unit = {
@@ -43,7 +49,7 @@ final class CopyTypeAction extends AnAction(ScalaBundle.message("copy.scala.type
     if (project == null)
       return
 
-    val editor = event.getData(CommonDataKeys.EDITOR)
+    val editor = event.getData(Editor.KEY)
     if (editor == null)
       return
 
@@ -70,8 +76,8 @@ final class CopyTypeAction extends AnAction(ScalaBundle.message("copy.scala.type
 
   private def isInScalaFile(e: AnActionEvent): Boolean = {
     val context = e.getDataContext
-    val project: Project = context.getData(CommonDataKeys.PROJECT)
-    val editor: Editor = context.getData(CommonDataKeys.EDITOR)
+    val project: Project = context.getData(Project.KEY)
+    val editor: Editor = context.getData(EditorKeys.EDITOR_SNAPSHOT)
 
     if (project == null || editor == null) false
     else {
