@@ -6,7 +6,7 @@ import consulo.application.progress.ProgressManager
 import consulo.project.Project
 import com.intellij.java.language.projectRoots.{JavaSdkType, JavaSdkVersion}
 import consulo.content.bundle.{Sdk, SdkTable, SdkUtil}
-import consulo.util.lang.function.ThrowableSupplier
+import consulo.util.lang.function.ThrowingSupplier
 import consulo.java.language.bundle.JavaSdkTypeUtil
 import consulo.platform.{JavaVersion, Platform}
 import consulo.ui.annotation.RequiredUIAccess
@@ -51,7 +51,7 @@ object SbtProcessJdkGuesser {
   def preconfigureJdkForSbt(project: Project, jdkTable: SdkTable, sbtVersion: SbtVersion): Unit = {
     try {
       val jdkOpt = ProgressManager.getInstance.runProcessWithProgressSynchronously(
-        (() => createJdkWithSuitableVersion(sbtVersion, project.getPlatform)): ThrowableSupplier[Option[Sdk], Exception],
+        (() => createJdkWithSuitableVersion(sbtVersion, project.getPlatform)): ThrowingSupplier[Option[Sdk], Exception],
         SbtBundle.message("sbt.import.detecting.jdk"),
         true,
         project

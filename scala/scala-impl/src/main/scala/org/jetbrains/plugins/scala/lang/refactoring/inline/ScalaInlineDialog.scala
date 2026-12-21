@@ -5,7 +5,7 @@ import consulo.application.progress.ProgressManager
 import consulo.localize.LocalizeValue
 import consulo.ui.RadioButton
 import consulo.ui.layout.VerticalLayout
-import consulo.util.lang.function.ThrowableSupplier
+import consulo.util.lang.function.ThrowingSupplier
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.PsiReference
@@ -23,7 +23,7 @@ abstract class ScalaInlineDialog(element: ScNamedElement, title: String, helpId:
                                 (implicit project: Project, editor: Editor) extends InlineOptionsDialog(project, true, element) {
   protected val occurrencesNumber: Int =
     ProgressManager.getInstance.runProcessWithProgressSynchronously[Integer, RuntimeException](
-      (() => Integer.valueOf(inReadAction(initOccurrencesNumber(element)))): ThrowableSupplier[Integer, RuntimeException],
+      (() => Integer.valueOf(inReadAction(initOccurrencesNumber(element)))): ThrowingSupplier[Integer, RuntimeException],
       LocalizeValue.of(ScalaBundle.message("inline.occurrences.calculate.progress.title")), true, project).intValue
 
   protected final val referenceAtCaret: Option[PsiReference] =
