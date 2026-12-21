@@ -11,7 +11,7 @@ import com.intellij.java.language.psi.{PsiClass, PsiField, PsiMember, PsiMethod,
 import consulo.language.psi.{PsiElement, PsiFile, PsiNamedElement, PsiWhiteSpace}
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.PsiUtilCore
-import consulo.util.lang.function.ThrowableRunnable
+import consulo.util.lang.function.ThrowingRunnable
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
@@ -174,7 +174,7 @@ object ScalaOIUtil {
       ScalaGenerateMembersUtil.positionCaret(editor, inserted)
     }
 
-    val performImplementOverrideRunnable: ThrowableRunnable[RuntimeException] =
+    val performImplementOverrideRunnable: ThrowingRunnable[RuntimeException] =
       () => DumbService.getInstance(project).withAlternativeResolveEnabled(insertMembers)
 
     if (!FileModificationService.getInstance().preparePsiElementsForWrite(clazz)) return

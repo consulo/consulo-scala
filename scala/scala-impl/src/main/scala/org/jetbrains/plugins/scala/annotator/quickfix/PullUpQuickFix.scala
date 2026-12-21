@@ -12,7 +12,7 @@ import consulo.application.progress.ProgressIndicator
 import consulo.project.{DumbService, Project}
 import consulo.language.psi.PsiFile
 import consulo.language.psi.resolve.PsiElementProcessor
-import consulo.util.lang.function.ThrowableRunnable
+import consulo.util.lang.function.ThrowingRunnable
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaModifier.{ABSTRACT, OVERRIDE}
@@ -98,7 +98,7 @@ object PullUpQuickFix {
     @RequiresEdt
     def apply(targetClass: ScTypeDefinition)(implicit project: Project): Unit = {
       val executeRunnable: Runnable = () => execute(targetClass, project)
-      val withAlternativeResolve: ThrowableRunnable[RuntimeException] =
+      val withAlternativeResolve: ThrowingRunnable[RuntimeException] =
         () => DumbService.getInstance(project).withAlternativeResolveEnabled(executeRunnable)
 
       val commandName = CommandProcessor.getInstance().getCurrentCommandName

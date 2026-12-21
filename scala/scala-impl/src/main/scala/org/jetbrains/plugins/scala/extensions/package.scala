@@ -22,7 +22,7 @@ import consulo.navigation.OpenFileDescriptorFactory
 import consulo.component.ProcessCanceledException
 import consulo.application.progress.ProgressManager
 import consulo.project.{DumbService, Project}
-import consulo.util.lang.function.ThrowableSupplier
+import consulo.util.lang.function.ThrowingSupplier
 import consulo.disposer.Disposer
 import consulo.util.lang.ref.Ref
 import consulo.document.util.TextRange
@@ -1643,8 +1643,8 @@ package object extensions {
   def withProgressSynchronouslyTry[T](title: String, canBeCanceled: Boolean = false)(body: ProgressManager => T): Try[T] = {
     val manager = ProgressManager.getInstance
     catching(classOf[Exception]).withTry {
-      manager.runProcessWithProgressSynchronously(new ThrowableSupplier[T, Exception] {
-        override def get: T = body(manager)
+      manager.runProcessWithProgressSynchronously(new ThrowingSupplier[T, Exception] {
+        override def getWithException: T = body(manager)
       }, title, canBeCanceled, null)
     }
   }

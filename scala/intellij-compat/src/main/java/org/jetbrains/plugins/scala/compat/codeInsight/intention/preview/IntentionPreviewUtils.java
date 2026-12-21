@@ -25,8 +25,8 @@ import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.util.dataholder.Key;
-import consulo.util.lang.function.ThrowableRunnable;
-import consulo.util.lang.function.ThrowableSupplier;
+import consulo.util.lang.function.ThrowingRunnable;
+import consulo.util.lang.function.ThrowingSupplier;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
@@ -103,9 +103,9 @@ public final class IntentionPreviewUtils {
    * @param <E>    exception the action throws
    * @throws E if action throws
    */
-  public static <E extends Throwable> void write(ThrowableRunnable<E> action) throws E {
+  public static <E extends Throwable> void write(ThrowingRunnable<E> action) throws E {
     if (PREVIEW_EDITOR.get() != null) {
-      action.run();
+      action.runWithException();
     }
     else {
       WriteAction.run(action);
@@ -120,9 +120,9 @@ public final class IntentionPreviewUtils {
    * @return result of the action
    * @throws E if action throws
    */
-  public static <T, E extends Throwable> T writeAndCompute(ThrowableSupplier<T, E> action) throws E {
+  public static <T, E extends Throwable> T writeAndCompute(ThrowingSupplier<T, E> action) throws E {
     if (PREVIEW_EDITOR.get() != null) {
-      return action.get();
+      return action.getWithException();
     }
     else {
       return WriteAction.compute(action);

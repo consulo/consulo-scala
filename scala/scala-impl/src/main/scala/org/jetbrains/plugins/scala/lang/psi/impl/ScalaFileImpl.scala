@@ -20,7 +20,7 @@ import consulo.language.psi.PsiUtilCore
 import consulo.language.psi.{FileResolveScopeProvider, PsiDocumentManager, PsiElement, PsiReference}
 import consulo.language.file.FileViewProvider
 import com.intellij.java.language.psi.PsiClass
-import consulo.util.lang.function.ThrowableRunnable
+import consulo.util.lang.function.ThrowingRunnable
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.caches.{ModTracker, cached, cachedInUserData}
 import org.jetbrains.plugins.scala.extensions._
@@ -159,7 +159,7 @@ class ScalaFileImpl(
           override def run(): Unit = {
             DebugUtil.performPsiModification("ScalaFileImpl.preservingNamedElements", (() => {
               newElement.getNode.getTreeParent.replaceChild(newElement.getNode, oldElement.getNode)
-            }): ThrowableRunnable[Throwable])
+            }): ThrowingRunnable[Throwable])
           }
         }
       }
