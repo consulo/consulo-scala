@@ -98,14 +98,16 @@ class ScalaIntroduceParameterHandler extends ScalaRefactoringActionHandler with 
 
       data.foreach { data =>
         val dialog = createDialog(data)
-        if (dialog.showAndGet) {
+        dialog.showAsync().whenComplete { (_, error) =>
           invokeLater {
-            if (editor != null && !editor.isDisposed)
-              editor.getSelectionModel.removeSelection()
+            if (error == null) {
+              if (editor != null && !editor.isDisposed)
+                editor.getSelectionModel.removeSelection()
+            } else {
+              occurrenceHighlighters.foreach(_.dispose())
+              occurrenceHighlighters = Seq.empty
+            }
           }
-        } else {
-          occurrenceHighlighters.foreach(_.dispose())
-          occurrenceHighlighters = Seq.empty
         }
       }
     }

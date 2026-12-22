@@ -1,18 +1,12 @@
 package org.jetbrains.plugins.scala.lang.refactoring.introduceParameter
 
-import consulo.document.event.{DocumentEvent, DocumentListener}
 import consulo.project.Project
 import consulo.localize.LocalizeValue
 import consulo.ui.annotation.RequiredUIAccess
-import consulo.ui.ex.awt.ValidationInfo
-import consulo.ui.ex.awtUnsafe.TargetAWT
 import consulo.ui.layout.{HorizontalLayout, VerticalLayout}
-import consulo.ui.{CheckBox, ComboBox, Label, TextBox}
+import consulo.ui.{CheckBox, ComboBox, Component, Label, TextBox}
 import consulo.language.editor.refactoring.BaseRefactoringProcessor
-import consulo.language.editor.refactoring.ui.JBListTableWitEditors
-import consulo.ui.ex.awt.table.{JBTable, TableView}
-import consulo.language.editor.ui.awt.EditorTextField
-import consulo.ui.ex.awt.ToolbarDecorator
+import consulo.language.editor.ui.{EditorBox, EditorBoxBuilderFactory}
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.refactoring._
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature._
@@ -21,11 +15,7 @@ import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.api.ScalaFileType
 
-import java.awt.BorderLayout
 import java.util
-import javax.swing._
-import scala.annotation.nowarn
-import scala.jdk.CollectionConverters._
 
 class ScalaIntroduceParameterDialog(method: ScalaMethodDescriptor,
                                     introduceData: ScalaIntroduceParameterData)
@@ -37,91 +27,55 @@ class ScalaIntroduceParameterDialog(method: ScalaMethodDescriptor,
   private var typeMap: util.LinkedHashMap[String, ScType] = scala.compiletime.uninitialized
   private var replaceOccurrencesChb: CheckBox = scala.compiletime.uninitialized
   private var defaultValuesUsagePanel: DefaultValuesUsagePanel = scala.compiletime.uninitialized
-  private var defaultForIntroducedTextField: EditorTextField = scala.compiletime.uninitialized
+  private var defaultForIntroducedTextField: EditorBox = scala.compiletime.uninitialized
 
-  override def init(): Unit = {
-    super.init()
-    setTitle(ScalaIntroduceParameterHandler.REFACTORING_NAME)
-  }
+  override def getTitle: LocalizeValue = LocalizeValue.of(ScalaIntroduceParameterHandler.REFACTORING_NAME)
 
-  override def createNorthPanel(): JComponent = {
-    val panel = super.createNorthPanel() //to initialize fields
+  @RequiredUIAccess
+  override protected def createNorthComponent(): Component = {
+    val signatureFields = createSignatureFieldsComponent() //to initialize fields
+    signatureFields.setVisible(false)
     val northPanel = HorizontalLayout.create()
       .add(createParamNamePanel())
       .add(createParamTypePanel())
-      .add(TargetAWT.wrap(panel))
-    panel.setVisible(false)
+      .add(signatureFields)
 
-    val container = new JPanel(new BorderLayout())
-    container.add(TargetAWT.to(northPanel), BorderLayout.NORTH)
-    container.add(TargetAWT.to(createDefaultArgumentPanel()), BorderLayout.CENTER)
-    container
+    VerticalLayout.create()
+      .add(northPanel)
+      .add(createDefaultArgumentPanel())
   }
-
-  override def isListTableViewSupported: Boolean = false
 
   override def createRefactoringProcessor(): BaseRefactoringProcessor = {
     val parameters = splittedItems.map(_.map(_.parameter))
     val changeInfo = ScalaChangeInfo(getVisibility, method.fun, getMethodName, returnType, parameters, isAddDefaultArgs, None)
 
     val newData = introduceData.copy(paramName = Option(paramNameField.getValue).getOrElse(""), tp = typeMap.get(typeCombobox.getValue),
-      replaceAll = replaceOccurrencesChb.getValueOrError.booleanValue, defaultArg = defaultForIntroducedTextField.getText)
+      replaceAll = replaceOccurrencesChb.getValueOrError.booleanValue, defaultArg = Option(defaultForIntroducedTextField.getValue).getOrElse(""))
 
     changeInfo.introducedParameterData = Some(newData)
     new ScalaChangeSignatureProcessor(changeInfo)
   }
 
-  override def createOptionsPanel(): JComponent = {
-    val panel = super.createOptionsPanel()
-    panel.setVisible(false)
-    panel
-  }
+  @RequiredUIAccess
+  override protected def createOptionsComponent(): Component = null
 
-  override def customizeParametersTable(table: TableView[ScalaParameterTableModelItem]): Unit = {
-    table.setSelection(util.Collections.emptyList())
-  }
+  override protected def isRowEditable: Boolean = false
 
-  override protected def createParametersListTable: JBListTableWitEditors = {
-    new ScalaParametersListTable() {
-      override protected def isRowEditable(row: Int): Boolean = false
+  override protected def defaultText(item: ScalaParameterTableModelItem): String = ""
 
-      override protected def defaultText(item: ScalaParameterTableModelItem): String = ""
-    }
-  }
-
-  override def getPreferredFocusedComponent: JComponent = TargetAWT.to(paramNameField).asInstanceOf[JComponent]
-
-  protected override def doValidate(): ValidationInfo = null
-
-  override protected def decorateParameterTable(table: JBTable): JPanel = {
-    table.setCellSelectionEnabled(false)
-    table.setRowSelectionAllowed(true)
-    table.getSelectionModel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
-    table.setSurrendersFocusOnKeystroke(true)
-    @nowarn("cat=deprecation")
-    val buttonsPanel: JPanel =
-      ToolbarDecorator.createDecorator(table)
-              .setMoveUpAction(upAction)
-              .setMoveDownAction(downAction)
-              .disableAddAction()
-              .disableRemoveAction()
-              .addExtraActions(createAddClauseButton(), createRemoveClauseButton())
-              .createPanel
-    myParametersTableModel.addTableModelListener(getSignatureUpdater: javax.swing.event.TableModelListener)
-    buttonsPanel
-  }
+  override protected def missingDefaultValueProblem: Option[String] = None
 
   @RequiredUIAccess
-  private def createParamNamePanel(): consulo.ui.Component = {
+  override def getPreferredFocusedComponent: Component = paramNameField
+
+  @RequiredUIAccess
+  private def createParamNamePanel(): Component = {
     paramNameField = TextBox.create(introduceData.paramName)
     paramNameField.setVisibleLength(15)
     paramNameField.addValueListener { _ =>
       val newText: String = Option(paramNameField.getValue).getOrElse("")
       introducedParamTableItem.foreach(_.parameter.setName(newText))
-      myParametersTableModel.fireTableDataChanged()
-      parametersTable.updateUI()
-      updateSignatureAlarmFired()
-      getRefactorAction.setEnabled(newText.nonEmpty)
+      updateSignature()
     }
     val paramNameLabel = Label.create(LocalizeValue.of(ScalaBundle.message("parameter.label.name")))
     paramNameLabel.setTarget(paramNameField)
@@ -131,7 +85,7 @@ class ScalaIntroduceParameterDialog(method: ScalaMethodDescriptor,
   }
 
   @RequiredUIAccess
-  private def createParamTypePanel(): consulo.ui.Component = {
+  private def createParamTypePanel(): Component = {
     implicit val context: TypePresentationContext = method.getMethod
     typeMap = ScalaRefactoringUtil.getCompatibleTypeNames(introduceData.possibleTypes)
     typeCombobox = ComboBox.create(new util.ArrayList[String](typeMap.keySet))
@@ -144,9 +98,7 @@ class ScalaIntroduceParameterDialog(method: ScalaMethodDescriptor,
         item.parameter.scType = scType
         item.typeText = scType.codeText
       }
-      myParametersTableModel.fireTableDataChanged()
-      parametersTable.updateUI()
-      updateSignatureAlarmFired()
+      updateSignature()
     }
     VerticalLayout.create()
       .add(typeLabel)
@@ -154,24 +106,26 @@ class ScalaIntroduceParameterDialog(method: ScalaMethodDescriptor,
   }
 
   @RequiredUIAccess
-  override def createDefaultArgumentPanel(): consulo.ui.Component = {
-    defaultForIntroducedTextField = new EditorTextField(introduceData.defaultArg, project, ScalaFileType.INSTANCE)
+  override def createDefaultArgumentPanel(): Component = {
+    defaultForIntroducedTextField = project.getApplication.getInstance(classOf[EditorBoxBuilderFactory])
+      .create(project)
+      .text(introduceData.defaultArg)
+      .fileType(ScalaFileType.INSTANCE)
+      .multiline()
+      .build()
     val label = Label.create(LocalizeValue.of(ScalaBundle.message("parameter.label.default.value")))
-    val defaultValueField = TargetAWT.wrap(defaultForIntroducedTextField)
-    defaultForIntroducedTextField.setOneLineMode(false)
-    defaultForIntroducedTextField.setEnabled(true)
-    defaultForIntroducedTextField.addDocumentListener(new DocumentListener {
-      override def documentChanged(e: DocumentEvent): Unit = {
-        introducedParamTableItem.foreach(_.parameter.defaultValue = defaultForIntroducedTextField.getText.trim)
-      }
-    })
+    label.setTarget(defaultForIntroducedTextField)
+    defaultForIntroducedTextField.addValueListener { _ =>
+      val text = Option(defaultForIntroducedTextField.getValue).getOrElse("")
+      introducedParamTableItem.foreach(_.parameter.defaultValue = text.trim)
+    }
     replaceOccurrencesChb = CheckBox.create(LocalizeValue.of(ScalaBundle.message("replace.all.occurrences")))
     replaceOccurrencesChb.setValue(false)
     replaceOccurrencesChb.setVisible(introduceData.occurrences.length > 1)
     defaultValuesUsagePanel = new DefaultValuesUsagePanel("")
     VerticalLayout.create()
       .add(label)
-      .add(defaultValueField)
+      .add(defaultForIntroducedTextField)
       .add(replaceOccurrencesChb)
       .add(defaultValuesUsagePanel.component)
   }

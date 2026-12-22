@@ -33,7 +33,7 @@ class ScalaChangeSignatureHandler extends ChangeSignatureHandler with ScalaRefac
     new ScalaChangeSignatureDialog(
       new ScalaMethodDescriptor(fun),
       needSpecifyTypeChb = true
-    ).show()
+    ).showAsync()
   }
 
   private def invokeOnElement(element: PsiElement)

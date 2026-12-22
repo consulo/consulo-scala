@@ -1,29 +1,22 @@
 package org.jetbrains.plugins.scala.lang.refactoring.changeSignature
 
-import consulo.ui.style.StyleManager
+import consulo.java.impl.refactoring.JavaRefactoringBundle
 import consulo.language.editor.FileHighlightingSetting
 import consulo.language.editor.highlight.HighlightLevelUtil
-import consulo.java.impl.refactoring.JavaRefactoringBundle
-import consulo.ui.ex.action.{ActionUpdateThread, AnActionEvent, CustomShortcutSet}
-import consulo.document.event.{DocumentEvent, DocumentListener}
-import consulo.language.file.LanguageFileType
-import consulo.project.Project
-import consulo.ui.ex.awt.ValidationInfo
-import consulo.util.lang.StringUtil
-import consulo.language.psi.PsiCodeFragment
 import consulo.language.editor.refactoring.BaseRefactoringProcessor
-import consulo.language.editor.refactoring.changeSignature.{CallerChooserBase, ChangeSignatureDialogBase, ParameterTableModelItemBase}
-import consulo.language.editor.refactoring.ui.{CodeFragmentTableCellEditorBase, JBListTableWitEditors, StringTableCellEditor, VisibilityPanelBase}
-import consulo.ui.ex.awt.table.{JBTable, TableView}
-import consulo.ui.ex.awt.tree.Tree
-import consulo.ui.ex.awt.{AnActionButton, AnActionButtonRunnable, ToolbarDecorator}
-import consulo.ui.ex.awt.util.TableUtil
-import consulo.language.editor.ui.awt.EditorTextField
-import java.util.function.Consumer
-import consulo.ui.ex.awt.table.{JBListTable, JBTableRowEditor}
-import consulo.ui.ex.awt.UIUtil
+import consulo.language.editor.refactoring.changeSignature.{CallerChooserBase, ChangeSignatureDialogBase, MethodNodeBase, ParameterRowEditor}
+import consulo.language.editor.ui.VisibilityPanelBase
+import consulo.language.file.LanguageFileType
+import consulo.language.psi.PsiCodeFragment
+import consulo.localize.LocalizeValue
+import consulo.project.Project
+import consulo.ui.annotation.RequiredUIAccess
+import consulo.ui.layout.{HorizontalLayout, VerticalLayout}
+import consulo.ui.{CheckBox, Component, Hyperlink, Label}
+import com.intellij.java.language.psi.JavaCodeFragment
+import org.jetbrains.plugins.scala.ScalaBundle
+import org.jetbrains.plugins.scala.api.ScalaFileType
 import org.jetbrains.plugins.scala.extensions.invokeLater
-import org.jetbrains.plugins.scala.icons.Icons
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScPrimaryConstructor
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
@@ -34,21 +27,9 @@ import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.S
 import org.jetbrains.plugins.scala.lang.refactoring.extractMethod.ScalaExtractMethodUtils
 import org.jetbrains.plugins.scala.lang.refactoring.ui.{ScalaComboBoxVisibilityPanel, TypeAnnotationsSettingsLink}
 import org.jetbrains.plugins.scala.settings.annotations._
-import consulo.localize.LocalizeValue
-import consulo.ui.annotation.RequiredUIAccess
-import consulo.ui.ex.awtUnsafe.TargetAWT
-import consulo.ui.layout.HorizontalLayout
-import consulo.ui.{CheckBox, Hyperlink, Label}
-import org.jetbrains.plugins.scala.ScalaBundle
-import org.jetbrains.plugins.scala.api.ScalaFileType
 
-import java.awt._
 import java.util
-import javax.swing._
-import javax.swing.border.MatteBorder
-import javax.swing.event.{ChangeEvent, TableModelListener}
-import javax.swing.table.TableCellEditor
-import scala.annotation.nowarn
+import java.util.function.Consumer
 import scala.collection.mutable
 import scala.jdk.CollectionConverters._
 
@@ -60,42 +41,68 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     ScFunction,
     String,
     ScalaMethodDescriptor,
-    ScalaParameterTableModelItem,
-    ScalaParameterTableModel](project, method, false, method.fun) {
+    ScalaParameterTableModelItem](project, method, false, method.fun) {
 
   // Must not be initialized with any value!
-  // Will be set in createNorthPanel, which is called by super's constructor.
-  // scala.compiletime.uninitialized preserves the values set by that method.
+  // Will be set in createNorthComponent / createOptionsComponent, after the super's constructor.
+  // scala.compiletime.uninitialized preserves the values set by these methods.
   private var defaultValuesUsagePanel: DefaultValuesUsagePanel = scala.compiletime.uninitialized
   private var mySpecifyTypeChb: CheckBox = scala.compiletime.uninitialized
+  @volatile private var specifyType: java.lang.Boolean = scala.compiletime.uninitialized
 
   override def getFileType: LanguageFileType = ScalaFileType.INSTANCE
 
-  override def createCallerChooser(title: String, treeToReuse: Tree, callback: Consumer[util.Set[ScFunction]]): CallerChooserBase[ScFunction] = null
+  override protected def createItem(parameterInfo: ScalaParameterInfo): ScalaParameterTableModelItem = {
+    implicit val p: Project = myProject
+    val fun = myMethod.fun
+    val info = Option(parameterInfo).getOrElse(ScalaParameterInfo(myProject))
+
+    val paramTypeCodeFragment = ScalaCodeFragment(info.typeText(using fun), fun.getParent, fun)
+    val defaultValueCodeFragment = ScalaCodeFragment(info.getDefaultValue, fun.getParent, fun)
+
+    Seq(paramTypeCodeFragment, defaultValueCodeFragment)
+      .foreach(HighlightLevelUtil.forceRootHighlighting(_, FileHighlightingSetting.SKIP_HIGHLIGHTING))
+
+    defaultValueCodeFragment.setVisibilityChecker(JavaCodeFragment.VisibilityChecker.EVERYTHING_VISIBLE)
+
+    val newClauseParams = myMethod.parameters.flatMap(_.headOption).drop(1)
+    val startsNewClause = parameterInfo != null && newClauseParams.contains(parameterInfo)
+
+    new ScalaParameterTableModelItem(info, paramTypeCodeFragment, defaultValueCodeFragment, startsNewClause)(using fun)
+  }
+
+  override def createCallerChooser(title: LocalizeValue,
+                                   previousRoot: MethodNodeBase[ScFunction],
+                                   callback: Consumer[util.Set[ScFunction]]): CallerChooserBase[ScFunction] = null
 
   override def createRefactoringProcessor(): BaseRefactoringProcessor = {
     val parameters = splittedItems.map(_.map(_.parameter))
-        
+
     val changeInfo =
-      ScalaChangeInfo(getVisibility, method.fun, getMethodName, returnType, parameters, isAddDefaultArgs, Some(mySpecifyTypeChb.getValueOrError.booleanValue))
+      ScalaChangeInfo(getVisibility, method.fun, getMethodName, returnType, parameters, isAddDefaultArgs, Some(Option(specifyType).forall(_.booleanValue)))
 
     new ScalaChangeSignatureProcessor(changeInfo)
   }
-  
-  override def createNorthPanel(): JComponent = {
-    val panel = super.createNorthPanel()
-    getMethodName match {
-      case "apply" | "unapply" | "unapplySeq" | "update" => myNameField.setEnabled(false)
-      case _ =>
-    }
-    val holder = new JPanel(new BorderLayout())
-    holder.add(panel, BorderLayout.NORTH)
-    holder.add(TargetAWT.to(createDefaultArgumentPanel()), BorderLayout.LINE_START)
-    holder
+
+  @RequiredUIAccess
+  override protected def createNorthComponent(): Component = {
+    VerticalLayout.create()
+      .add(createSignatureFieldsComponent())
+      .add(createDefaultArgumentPanel())
   }
 
   @RequiredUIAccess
-  protected def createDefaultArgumentPanel(): consulo.ui.Component = {
+  protected def createSignatureFieldsComponent(): Component = {
+    val component = super.createNorthComponent()
+    getMethodName match {
+      case "apply" | "unapply" | "unapplySeq" | "update" => Option(myNameBox).foreach(_.setEnabled(false))
+      case _ =>
+    }
+    component
+  }
+
+  @RequiredUIAccess
+  protected def createDefaultArgumentPanel(): Component = {
     val label = Label.create(LocalizeValue.of(ScalaBundle.message("parameter.label.default.value")))
     defaultValuesUsagePanel = new DefaultValuesUsagePanel("")
 
@@ -103,84 +110,15 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
       .add(label)
       .add(defaultValuesUsagePanel.component)
   }
-  
-  override def createOptionsPanel(): JComponent = {
-    val panel = super.createOptionsPanel() //to initialize fields in base class
-    
+
+  @RequiredUIAccess
+  override protected def createOptionsComponent(): Component = {
     val specifyTypePanel = createTypePanel()
-    panel.add(TargetAWT.to(specifyTypePanel))
-    
-    panel.setVisible(needSpecifyTypeChb)
-    myPropagateParamChangesButton.setVisible(false)
-    
-    panel
+    if (needSpecifyTypeChb) specifyTypePanel else null
   }
 
+  @RequiredUIAccess
   override def createVisibilityControl(): VisibilityPanelBase[String] = new ScalaComboBoxVisibilityPanel(getVisibility)
-
-  override def createParametersInfoModel(method: ScalaMethodDescriptor): ScalaParameterTableModel = {
-    new ScalaParameterTableModel(method.fun, method.fun, method)
-  }
-
-  override protected def createParametersPanel(hasTabsInDialog: Boolean): JPanel = {
-    myParametersTable = createParametersTable()
-    myParametersList = createParametersListTable
-    decorateParameterTable(myParametersList.getTable)
-  }
-
-  protected def createParametersTable(): TableView[ScalaParameterTableModelItem] = {
-    new TableView[ScalaParameterTableModelItem](myParametersTableModel) {
-      override def removeEditor(): Unit = {
-        clearEditorListeners()
-        super.removeEditor()
-      }
-
-      override def editingStopped(e: ChangeEvent): Unit = {
-        super.editingStopped(e)
-        repaint()
-      }
-
-      private def clearEditorListeners(): Unit = {
-        val editor: TableCellEditor = getCellEditor
-        editor match {
-          case ed: StringTableCellEditor =>
-            ed.clearListeners()
-          case _ => editor match {
-            case base: CodeFragmentTableCellEditorBase =>
-              base.clearListeners()
-            case _ =>
-          }
-        }
-      }
-
-      override def prepareEditor(editor: TableCellEditor, row: Int, column: Int): Component = {
-        val listener: DocumentListener = new DocumentListener() {
-          override def documentChanged(e: DocumentEvent): Unit = {
-            val ed: TableCellEditor = parametersTable.getCellEditor
-            if (ed != null) {
-              val editorValue: AnyRef = ed.getCellEditorValue
-              myParametersTableModel.setValueAtWithoutUpdate(editorValue, row, column)
-              updateSignature()
-            }
-          }
-        }
-        editor match {
-          case ed: StringTableCellEditor =>
-            ed.addDocumentListener(listener)
-          case _ => editor match {
-            case base: CodeFragmentTableCellEditorBase =>
-              base.addDocumentListener(listener)
-            case _ =>
-          }
-        }
-        super.prepareEditor(editor, row, column)
-      }
-
-      override def editingCanceled(e: ChangeEvent): Unit = {
-        super.editingCanceled(e)
-      }
-    }
-  }
 
   override def createReturnTypeCodeFragment(): PsiCodeFragment = {
     val text = method.returnTypeText
@@ -190,16 +128,32 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     fragment
   }
 
-  protected def createParametersListTable: JBListTableWitEditors = new ScalaParametersListTable()
+  @RequiredUIAccess
+  override protected def createRowEditor(item: ScalaParameterTableModelItem): ParameterRowEditor =
+    new ScalaChangeSignatureRowEditor(item, this, isRowEditable, canStartNewClause(item))
 
-  protected override def getTableEditor(t: JTable, item: ParameterTableModelItemBase[ScalaParameterInfo]): JBTableRowEditor = {
-    val scalaItem = item match {
-      case si: ScalaParameterTableModelItem => si
-      case _ => throw new IllegalArgumentException
-    }
+  protected def isRowEditable: Boolean = true
 
-    new ScalaChangeSignatureRowEditor(scalaItem, this)
+  private def canStartNewClause(item: ScalaParameterTableModelItem): Boolean =
+    parameterItems.headOption.exists(_ ne item)
+
+  @RequiredUIAccess
+  override protected def getRowPresentation(item: ScalaParameterTableModelItem): LocalizeValue = {
+    val name = item.parameter.name
+    val typeTxt = item.typeText
+    val nameAndType =
+      if (name == "" && typeTxt == "") ""
+      else ScalaExtractMethodUtils.typedName(name, typeTxt)
+    val clausePrefix = if (item.startsNewClause && canStartNewClause(item)) ")(" else ""
+    LocalizeValue.of(s"$clausePrefix$nameAndType${defaultText(item)}")
   }
+
+  protected def defaultText(item: ScalaParameterTableModelItem): String = {
+    val defaultValue = fragmentText(item.defaultValueCodeFragment)
+    if (defaultValue.nonEmpty) " = " + defaultValue else ""
+  }
+
+  private[changeSignature] def fragmentText(fragment: PsiCodeFragment): String = getFragmentText(fragment)
 
   private def needsTypeAnnotation(method: ScalaMethodDescriptor, visibilityString: String = getVisibility): Boolean = {
     val element = method.fun
@@ -223,18 +177,17 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
       case fun: ScFunction =>
         val name = if (!fun.isConstructor) getMethodName else "this"
         s"$visibility def $name"
-      case pc: ScPrimaryConstructor => s"class ${pc.getClassNameText} $getVisibility"
+      case pc: ScPrimaryConstructor => s"class ${pc.getClassNameText} $visibility"
       case _ => ""
     }
     val paramsText = splittedItems.map(_.map(itemText).mkString("(", ", ", ")")).mkString
 
     val retTypeText = returnTypeText
-  
+
     val needType =
       if (!needSpecifyTypeChb) true
-      else if (mySpecifyTypeChb != null) mySpecifyTypeChb.getValueOrError.booleanValue
-      else needsTypeAnnotation(method, visibility)
-    
+      else Option(specifyType).map(_.booleanValue).getOrElse(needsTypeAnnotation(method, visibility))
+
     val typeAnnot =
       if (retTypeText.isEmpty || !needType) ""
       else s": $retTypeText"
@@ -242,7 +195,8 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     s"$prefix$paramsText$typeAnnot"
   }
 
-  override def validateAndCommitData(): String = {
+  @RequiredUIAccess
+  override def validateAndCommitData(): LocalizeValue = {
     val paramItems = parameterItems
     val problems = mutable.ListBuffer.empty[String]
 
@@ -254,7 +208,8 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     }
 
     val paramNames = paramItems.map(_.parameter.name)
-    val names = if (myNameField.isEnabled) getMethodName +: paramNames else paramNames
+    val nameEditable = myNameBox != null && myNameBox.isEnabled
+    val names = if (nameEditable) getMethodName +: paramNames else paramNames
     problems ++= names.collect {
       case name if !isIdentifier(name) => s"$name is not a valid scala identifier"
     }
@@ -275,27 +230,24 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
       case _ =>
     }
 
+    problems ++= missingDefaultValueProblem
+
     if (problems.isEmpty) null
-    else problems.distinct.mkString("\n")
+    else LocalizeValue.of(problems.distinct.mkString("\n"))
   }
 
-  protected override def doValidate(): ValidationInfo = {
-    if (!getTableComponent.isEditing) {
-      for {
-        item <- parameterItems
-        if item.parameter.oldIndex < 0 && StringUtil.isEmpty(item.defaultValueCodeFragment.getText)
-      } {
-        return new ValidationInfo(
-          if (isAddDefaultArgs) ScalaBundle.message("default.value.is.missing.default.arguments")
-          else ScalaBundle.message("default.value.is.missing.method.calls")
-        )
-      }
+  protected def missingDefaultValueProblem: Option[String] = {
+    val missing = parameterItems.exists { item =>
+      item.parameter.oldIndex < 0 && fragmentText(item.defaultValueCodeFragment).isEmpty
     }
-    super.doValidate()
+    if (!missing) None
+    else if (isAddDefaultArgs) Some(ScalaBundle.message("default.value.is.missing.default.arguments"))
+    else Some(ScalaBundle.message("default.value.is.missing.method.calls"))
   }
 
-  override def updateSignatureAlarmFired(): Unit = {
-    super.updateSignatureAlarmFired()
+  @RequiredUIAccess
+  override def updateSignature(): Unit = {
+    super.updateSignature()
 
     if (getDefaultValuesPanel != null) {
       if (parameterItems.exists(_.typeText.endsWith("*"))) getDefaultValuesPanel.forceIsModifyCalls()
@@ -303,32 +255,9 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     }
   }
 
-  override def dispose(): Unit = {
-    myParametersTableModel.clear()
-    super.dispose()
-  }
-
-  override def mayPropagateParameters(): Boolean = false
-
-  override def isListTableViewSupported: Boolean = true
-
-  override protected def postponeValidation: Boolean = false
-
-  // upstream: typed as ChangeSignatureDialogBase#UpdateSignatureListener (package-private in Consulo)
-  def signatureUpdater: DocumentListener = getSignatureUpdater
-
-  def getTypesMaxLength: Int =
-    parameterItems.map(_.typeText.length).maxOption.getOrElse(0)
-
-  def getNamesMaxLength: Int = {
-    parameterItems.map(_.parameter.getName.length).maxOption.getOrElse(0)
-  }
-
-  def parametersTable: JBTable = Option(myParametersList).map(_.getTable).orNull
-
   protected def getDefaultValuesPanel: DefaultValuesUsagePanel = defaultValuesUsagePanel
 
-  protected def isAddDefaultArgs: Boolean = getDefaultValuesPanel.isAddDefaultArgs
+  protected def isAddDefaultArgs: Boolean = Option(getDefaultValuesPanel).exists(_.isAddDefaultArgs)
 
   protected def returnTypeText: String = Option(myReturnTypeCodeFragment).fold("")(_.getText)
 
@@ -351,152 +280,10 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     inner(parameterItems)
   }
 
-  protected def parameterItems: Seq[ScalaParameterTableModelItem] = {
-    myParametersTableModel.getItems.asScala.toSeq
-  }
+  protected def parameterItems: Seq[ScalaParameterTableModelItem] = getItems.asScala.toSeq
 
-  protected def createAddClauseButton(): AnActionButton = {
-    val addClauseButton = new AnActionButton(ScalaBundle.message("change.signature.add.parameter.clause"), null, Icons.ADD_CLAUSE) {
-      override def actionPerformed(e: AnActionEvent): Unit = {
-        val table = parametersTable
-        val editedColumn = editingColumn(table)
-        TableUtil.stopEditing(table)
-        val selected = table.getSelectedRow
-        if (selected > 0) {
-          val item = myParametersTableModel.getItem(selected)
-          item.startsNewClause = true
-          myParametersTableModel.fireTableDataChanged()
-        }
-        finishAndRestoreEditing(editedColumn)
-      }
-
-      override def getActionUpdateThread: ActionUpdateThread = ActionUpdateThread.BGT
-    }
-    addClauseButton.addCustomUpdater((_: AnActionEvent) => {
-      val selected = parametersTable.getSelectedRow
-      selected > 0 && !myParametersTableModel.getItem(selected).startsNewClause
-    })
-    addClauseButton.setShortcut(CustomShortcutSet.fromString("alt EQUALS"))
-    addClauseButton
-  }
-
-  protected def createRemoveClauseButton(): AnActionButton = {
-    val removeClauseButton = new AnActionButton(ScalaBundle.message("change.signature.remove.parameter.clause"), null, Icons.REMOVE_CLAUSE) {
-      override def actionPerformed(e: AnActionEvent): Unit = {
-        val table = parametersTable
-        val editedColumn = editingColumn(table)
-        TableUtil.stopEditing(table)
-        val selected = table.getSelectedRow
-        if (selected > 0) {
-          val item = myParametersTableModel.getItem(selected)
-          item.startsNewClause = false
-          myParametersTableModel.fireTableDataChanged()
-        }
-        finishAndRestoreEditing(editedColumn)
-      }
-
-      override def getActionUpdateThread: ActionUpdateThread = ActionUpdateThread.BGT
-    }
-    removeClauseButton.addCustomUpdater((_: AnActionEvent) => {
-      val selected = parametersTable.getSelectedRow
-      selected > 0 && myParametersTableModel.getItem(selected).startsNewClause
-    })
-    removeClauseButton.setShortcut(CustomShortcutSet.fromString("alt MINUS"))
-    removeClauseButton
-  }
-
-  protected def downAction: AnActionButtonRunnable = new AnActionButtonRunnable {
-    override def run(t: AnActionButton): Unit = {
-      val table = parametersTable
-      val selected = table.getSelectedRow
-      if (selected < 0 || selected >= table.getModel.getRowCount - 1) return
-      val editedColumn = editingColumn(table)
-      TableUtil.stopEditing(table)
-
-      val itemBelow = myParametersTableModel.getItem(selected + 1)
-      val item = myParametersTableModel.getItem(selected)
-      if (itemBelow.startsNewClause) {
-        itemBelow.startsNewClause = false
-        if (selected > 0) item.startsNewClause = true
-        myParametersTableModel.fireTableDataChanged()
-      }
-      else {
-        if (item.startsNewClause) {
-          item.startsNewClause = false
-          itemBelow.startsNewClause = true
-        }
-        myParametersTableModel.exchangeRows(selected, selected + 1)
-        table.setRowSelectionInterval(selected + 1, selected + 1)
-      }
-      finishAndRestoreEditing(editedColumn)
-    }
-  }
-
-  protected def upAction: AnActionButtonRunnable = new AnActionButtonRunnable {
-    override def run(t: AnActionButton): Unit = {
-      val table = parametersTable
-      val selected = table.getSelectedRow
-      if (selected <= 0 || selected >= table.getModel.getRowCount) return
-      val editedColumn = editingColumn(table)
-      TableUtil.stopEditing(table)
-      val item = myParametersTableModel.getItem(selected)
-      if (item.startsNewClause) {
-        item.startsNewClause = false
-        if (selected != table.getModel.getRowCount - 1) {
-          val itemBelow = myParametersTableModel.getItem(selected + 1)
-          itemBelow.startsNewClause = true
-        }
-        myParametersTableModel.fireTableDataChanged()
-      }
-      else {
-        val itemAbove = myParametersTableModel.getItem(selected - 1)
-        if (itemAbove.startsNewClause) {
-          itemAbove.startsNewClause = false
-          item.startsNewClause = true
-        }
-        myParametersTableModel.exchangeRows(selected, selected - 1)
-        table.setRowSelectionInterval(selected - 1, selected - 1)
-      }
-      finishAndRestoreEditing(editedColumn)
-    }
-  }
-
-  protected def decorateParameterTable(table: JBTable): JPanel = {
-    table.setCellSelectionEnabled(true)
-    table.getSelectionModel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
-    table.getSelectionModel.setSelectionInterval(0, 0)
-    table.setSurrendersFocusOnKeystroke(true)
-    @nowarn("cat=deprecation")
-    val buttonsPanel: JPanel =
-      ToolbarDecorator.createDecorator(table)
-              .setMoveUpAction(upAction)
-              .setMoveDownAction(downAction)
-              .addExtraActions(createAddClauseButton(), createRemoveClauseButton())
-              .createPanel
-    myParametersTableModel.addTableModelListener(getSignatureUpdater: TableModelListener)
-    buttonsPanel
-  }
-
-  private def finishAndRestoreEditing(editedColumn: Option[Int]): Unit = {
-    val table = parametersTable
-    TableUtil.updateScroller(table)
-    table.requestFocus()
-    editedColumn.foreach { col =>
-      val row = table.getSelectedRow
-      table.setRowHeight(row, table.getRowHeight)
-      table.editCellAt(row, col)
-    }
-  }
-
-  def clauseSeparatorColor: Color = {
-    val background = getContentPane.getBackground
-    if (StyleManager.get().getCurrentStyle.isDark) background.brighter.brighter else background.darker()
-  }
-
-  private def editingColumn(table: JTable) = if (table.isEditing) Some(table.getEditingColumn) else None
-  
   @RequiredUIAccess
-  private def createTypePanel(): consulo.ui.Component = {
+  private def createTypePanel(): Component = {
     mySpecifyTypeChb = CheckBox.create(LocalizeValue.of(ScalaBundle.message("specify.result.type")))
 
     val typePanel = HorizontalLayout.create()
@@ -515,8 +302,7 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
 
     link.addHyperlinkListener(_ => {
       invokeLater {
-        mySpecifyTypeChb.setValue(needsTypeAnnotation(method), false)
-        updateSignatureAlarmFired()
+        resetSpecifyType()
       }
     })
 
@@ -524,71 +310,24 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
   }
 
   private def setUpVisibilityListener(): Unit = {
-    myVisibilityPanel.addListener((_: ChangeEvent) => {
-      mySpecifyTypeChb.setValue(needsTypeAnnotation(method), false)
-      updateSignatureAlarmFired()
-    })
+    Option(myVisibilityPanel).foreach(_.addListener(_ => resetSpecifyType()))
   }
 
   @RequiredUIAccess
   private def setUpSpecifyTypeChb(): Unit = {
     mySpecifyTypeChb.setValue(needsTypeAnnotation(method), false)
+    specifyType = mySpecifyTypeChb.getValueOrError
 
-    mySpecifyTypeChb.addValueListener(_ => updateSignatureAlarmFired())
+    mySpecifyTypeChb.addValueListener(_ => {
+      specifyType = mySpecifyTypeChb.getValueOrError
+      updateSignature()
+    })
   }
 
-  class ScalaParametersListTable extends JBListTableWitEditors(myParametersTable) {
-    override protected def getRowRenderer(t: JTable, row: Int, selected: Boolean, focused: Boolean): JComponent = {
-        val item = getRowItem(row)
-        val name = nameText(item)
-        val typeTxt = typeText(item)
-        val nameAndType =
-          if (name == "" && typeTxt == "") ""
-          else ScalaExtractMethodUtils.typedName(name, typeTxt)
-        val defText = defaultText(item)
-        val text = s"$nameAndType $defText"
-        val comp = JBListTableWitEditors.createEditorTextFieldPresentation(project, getFileType, " " + text, selected, focused)
-
-        if (item.parameter.isIntroducedParameter) {
-          val fields = UIUtil.findComponentsOfType(comp, classOf[EditorTextField]).asScala
-          fields.foreach { f =>
-            f.setFont(f.getFont.deriveFont(Font.BOLD))
-          }
-        }
-
-        val color =
-          if (item.startsNewClause) clauseSeparatorColor
-          else if (selected && focused) parametersTable.getSelectionBackground else parametersTable.getBackground
-
-        comp.setBorder(new MatteBorder(2, 0, 0, 0, color))
-        comp
-    }
-
-    protected def nameText(item: ScalaParameterTableModelItem): String = {
-      val maxLength = parameterItems.map(_.parameter.name.length)
-        .maxOption.getOrElse(0)
-      val name = item.parameter.name
-      name + StringUtil.repeat(" ", maxLength - name.length)
-    }
-
-    protected def typeText(item: ScalaParameterTableModelItem): String = {
-      val maxLength =parameterItems.map(_.typeText.length)
-        .maxOption.getOrElse(0)
-      val typeText = item.typeText
-      typeText + StringUtil.repeat(" ", maxLength - typeText.length)
-    }
-
-    protected def defaultText(item: ScalaParameterTableModelItem): String = {
-      val defaultValue: String = item.defaultValueCodeFragment.getText
-      if (StringUtil.isNotEmpty(defaultValue)) " = " + defaultValue else ""
-    }
-
-    override protected def isRowEmpty(row: Int): Boolean = false
-
-    def getRowItem(row: Int): ScalaParameterTableModelItem = myParametersTableModel.getRowValue(row)
-
-    override protected def getRowEditor(row: Int): JBTableRowEditor = getTableEditor(getTable, getRowItem(row))
+  @RequiredUIAccess
+  private def resetSpecifyType(): Unit = {
+    mySpecifyTypeChb.setValue(needsTypeAnnotation(method), false)
+    specifyType = mySpecifyTypeChb.getValueOrError
+    updateSignature()
   }
-
 }
-

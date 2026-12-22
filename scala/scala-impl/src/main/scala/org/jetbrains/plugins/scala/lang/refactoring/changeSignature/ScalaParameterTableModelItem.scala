@@ -18,7 +18,7 @@ class ScalaParameterTableModelItem(parameter: ScalaParameterInfo,
                                   (implicit context: TypePresentationContext)
         extends ParameterTableModelItemBase[ScalaParameterInfo](parameter, typeCodeFragment, defaultValue) {
 
-  var typeText: String = generateTypeText(parameter)
+  @volatile var typeText: String = generateTypeText(parameter)
 
   def keywordsAndAnnotations: String = parameter.keywordsAndAnnotations
 
