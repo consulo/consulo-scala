@@ -13,6 +13,9 @@ import consulo.ui.ComboBox;
 import consulo.ui.Hyperlink;
 import consulo.ui.Label;
 import consulo.ui.TextBoxWithHistory;
+import consulo.logging.Logger;
+import consulo.ui.UIAccess;
+import consulo.util.lang.ControlFlowException;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.awt.DialogWrapper;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
@@ -41,6 +44,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 public class ScalaIntroduceVariableDialog extends DialogWrapper implements NamedDialog {
+    private static final Logger LOG = Logger.getInstance(ScalaIntroduceVariableDialog.class);
+
     private CheckBox declareVariableCheckBox;
     private CheckBox myCbReplaceAllOccurences;
     private ComboBox<String> myTypeComboBox;
@@ -206,14 +211,26 @@ public class ScalaIntroduceVariableDialog extends DialogWrapper implements Named
     }
 
     @Override
+    @RequiredUIAccess
     protected void doOKAction() {
-        if (!reporter.isOK(this)) {
-            return;
-        }
-        if (mySpecifyTypeChb.isEnabled()) {
-            ScalaApplicationSettings.getInstance().INTRODUCE_VARIABLE_EXPLICIT_TYPE = mySpecifyTypeChb.getValueOrError();
-        }
-        super.doOKAction();
+        // the conflicts are asked in a dialog of their own; this one closes once the user goes on
+        reporter.isOK(this).whenCompleteAsync((ok, error) -> {
+            if (error != null && !ControlFlowException.isControlFlow(error)) {
+                LOG.error(error);
+            }
+            if (!Boolean.TRUE.equals(ok)) {
+                return;
+            }
+            try {
+                if (mySpecifyTypeChb.isEnabled()) {
+                    ScalaApplicationSettings.getInstance().INTRODUCE_VARIABLE_EXPLICIT_TYPE = mySpecifyTypeChb.getValueOrError();
+                }
+                super.doOKAction();
+            }
+            catch (Throwable e) {
+                LOG.error(e);
+            }
+        }, UIAccess.current());
     }
 
 

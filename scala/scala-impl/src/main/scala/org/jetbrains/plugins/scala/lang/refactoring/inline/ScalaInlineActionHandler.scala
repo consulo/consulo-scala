@@ -2,10 +2,8 @@ package org.jetbrains.plugins.scala.lang.refactoring.inline
 
 import consulo.language.Language
 import consulo.language.editor.refactoring.inline.InlineActionHandler
-import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
 import consulo.project.Project
-import consulo.ui.ex.awt.DialogWrapper
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiReference}
@@ -74,12 +72,7 @@ abstract class ScalaInlineActionHandler extends InlineActionHandler {
     CommonRefactoringUtil.showErrorHint(project, editor, message, refactoringName, helpId)
 
   final protected def showDialog(dialog: ScalaInlineDialog): Unit =
-    if (!ApplicationManager.getApplication.isUnitTestMode)
-      dialog.show()
-    else {
-      try dialog.doAction()
-      finally dialog.close(DialogWrapper.OK_EXIT_CODE, true)
-    }
+    dialog.showAsync()
 
   protected def validateReferences(element: ScNamedElement)(implicit project: Project, editor: Editor): Boolean = {
     val refs = ReferencesSearch.search(element, element.getUseScope).findAll().asScala

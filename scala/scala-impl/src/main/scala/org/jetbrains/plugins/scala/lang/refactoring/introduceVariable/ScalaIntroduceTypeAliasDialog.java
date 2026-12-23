@@ -1,5 +1,7 @@
 package org.jetbrains.plugins.scala.lang.refactoring.introduceVariable;
 
+import consulo.logging.Logger;
+import consulo.util.lang.ControlFlowException;
 import consulo.util.lang.StringUtil;
 
 import consulo.language.psi.PsiDirectory;
@@ -11,6 +13,7 @@ import consulo.ui.ComboBox;
 import consulo.ui.Label;
 import consulo.ui.TextBox;
 import consulo.ui.TextBoxWithHistory;
+import consulo.ui.UIAccess;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.awt.DialogWrapper;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
@@ -33,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator$;
 
@@ -47,6 +51,8 @@ public class ScalaIntroduceTypeAliasDialog extends DialogWrapper implements Name
 
     private Project project;
     private ScTypeElement myTypeElement;
+    private static final Logger LOG = Logger.getInstance(ScalaIntroduceTypeAliasDialog.class);
+
     private ConflictsReporter conflictsReporter;
     private ScopeItem currentScope;
     private Map<ScopeItem, Tuple2<ScTypeElement[], ScalaTypeValidator[]>> inheritanceDataMap;
@@ -121,12 +127,30 @@ public class ScalaIntroduceTypeAliasDialog extends DialogWrapper implements Name
     }
 
     @Override
+    @RequiredUIAccess
     protected void doOKAction() {
-        if (currentScope instanceof SimpleScopeItem) {
-            if (!handleInheritedClasses((SimpleScopeItem) currentScope)) {
-                return;
+        // the conflicts are asked in dialogs of their own; this one closes once the user goes on
+        UIAccess uiAccess = UIAccess.current();
+        CompletableFuture<Boolean> inherited = currentScope instanceof SimpleScopeItem simpleScopeItem
+            ? handleInheritedClasses(simpleScopeItem)
+            : CompletableFuture.completedFuture(Boolean.TRUE);
+        inherited.whenCompleteAsync((noConflict, error) -> {
+            try {
+                if (error != null) {
+                    throw error;
+                }
+                if (Boolean.TRUE.equals(noConflict)) {
+                    checkScopeAndClose(uiAccess);
+                }
             }
-        }
+            catch (Throwable e) {
+                logFailure(e);
+            }
+        }, uiAccess);
+    }
+
+    @RequiredUIAccess
+    private void checkScopeAndClose(UIAccess uiAccess) {
         ScopeItem newScope = currentScope;
 
         ScalaValidator validator = null;
@@ -140,14 +164,26 @@ public class ScalaIntroduceTypeAliasDialog extends DialogWrapper implements Name
             validator = ((SimpleScopeItem) currentScope).typeValidator();
         }
 
-        if (validator != null) {
-            if (isConflictReported(validator)) {
+        if (validator == null) {
+            super.doOKAction();
+            return;
+        }
+        isOK(validator).whenCompleteAsync((ok, error) -> {
+            if (error != null) {
+                logFailure(error);
+            }
+            if (!Boolean.TRUE.equals(ok)) {
                 currentScope = newScope;
                 return;
             }
-        }
+            super.doOKAction();
+        }, uiAccess);
+    }
 
-        super.doOKAction();
+    private static void logFailure(Throwable error) {
+        if (!ControlFlowException.isControlFlow(error)) {
+            LOG.error(error);
+        }
     }
 
     @Override
@@ -252,15 +288,18 @@ public class ScalaIntroduceTypeAliasDialog extends DialogWrapper implements Name
         return currentScope;
     }
 
-    //return false if there is conflict in validator
-    private boolean handleInheritedClasses(SimpleScopeItem simpleScopeItem) {
+    /**
+     * @return completes with false when the user stops at a conflict in an inheritor
+     */
+    @RequiredUIAccess
+    private CompletableFuture<Boolean> handleInheritedClasses(SimpleScopeItem simpleScopeItem) {
         ScTypeDefinition classOrTrait = PsiTreeUtil.getParentOfType(simpleScopeItem.fileEncloser(), ScClass.class, ScTrait.class);
 
         if (myReplaceInInheritors.getValueOrError() && (classOrTrait != null)) {
             ScopeItem selectedScope = getSelectedScope();
 
             if (selectedScope == null) {
-                return true;
+                return CompletableFuture.completedFuture(Boolean.TRUE);
             }
 
             Tuple2<ScTypeElement[], ScalaTypeValidator[]> inheritors;
@@ -273,19 +312,18 @@ public class ScalaIntroduceTypeAliasDialog extends DialogWrapper implements Name
 
             simpleScopeItem.setInheritedOccurrences(inheritors._1());
 
+            // one question after another, stopping at the first one the user declines
+            CompletableFuture<Boolean> result = CompletableFuture.completedFuture(Boolean.TRUE);
             for (ScalaTypeValidator validator : inheritors._2()) {
-                if (isConflictReported(validator)) {
-                    return false;
-                }
+                result = result.thenCompose(ok -> ok ? isOK(validator) : CompletableFuture.completedFuture(Boolean.FALSE));
             }
-
-            return true;
+            return result;
         }
-        return true;
+        return CompletableFuture.completedFuture(Boolean.TRUE);
     }
 
-    private boolean isConflictReported(ScalaValidator validator) {
-        ValidationReporter reporter = new ValidationReporter(project, conflictsReporter, validator);
-        return !reporter.isOK(this);
+    @RequiredUIAccess
+    private CompletableFuture<Boolean> isOK(ScalaValidator validator) {
+        return new ValidationReporter(project, conflictsReporter, validator).isOK(this);
     }
 }

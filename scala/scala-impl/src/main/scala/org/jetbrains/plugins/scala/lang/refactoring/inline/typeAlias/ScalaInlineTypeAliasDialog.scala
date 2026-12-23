@@ -36,7 +36,7 @@ final class ScalaInlineTypeAliasDialog(typeAlias: ScTypeAliasDefinition)(implici
 
   override def inlineThisText: String = ScalaBundle.message("inline.this.usage.only.and.keep.the.type.alias")
 
-  override def getKeepTheDeclarationText: String =
+  override def keepTheDeclarationText: String =
     if (typeAlias.isWritable) ScalaBundle.message("inline.all.usages.and.keep.the.type.alias")
     else null
 

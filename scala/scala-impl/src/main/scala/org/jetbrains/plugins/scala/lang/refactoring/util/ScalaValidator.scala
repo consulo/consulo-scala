@@ -4,14 +4,19 @@ import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiNamedElement}
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator.isIdentifier
 
+import java.util.concurrent.CompletableFuture
+
 class ValidationReporter(project: Project, conflictsReporter: ConflictsReporter, validator: ScalaValidator) {
-  def isOK(dialog: NamedDialog): Boolean =
+  /**
+   * @return completes on the UI thread with whether the name can be used: no conflicts, or the user goes on anyway
+   */
+  def isOK(dialog: NamedDialog): CompletableFuture[java.lang.Boolean] =
     isOK(dialog.getEnteredName, dialog.isReplaceAllOccurrences)
 
-  def isOK(newName: String, replaceAllOccurrences: Boolean): Boolean = {
-    if (validator.noOccurrences) return true
+  def isOK(newName: String, replaceAllOccurrences: Boolean): CompletableFuture[java.lang.Boolean] = {
+    if (validator.noOccurrences) return CompletableFuture.completedFuture(java.lang.Boolean.TRUE)
     validator.findConflicts(newName, replaceAllOccurrences) match {
-      case Seq() => true
+      case Seq() => CompletableFuture.completedFuture(java.lang.Boolean.TRUE)
       case conflicts => conflictsReporter.reportConflicts(project, conflicts)
     }
   }

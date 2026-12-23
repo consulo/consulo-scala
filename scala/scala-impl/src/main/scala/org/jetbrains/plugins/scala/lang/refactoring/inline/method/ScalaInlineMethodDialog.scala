@@ -33,7 +33,7 @@ final class ScalaInlineMethodDialog(method: ScFunctionDefinition)(implicit proje
 
   override def inlineThisText: String = ScalaBundle.message("inline.this.usage.only.and.keep.the.method")
 
-  override def getKeepTheDeclarationText: String =
+  override def keepTheDeclarationText: String =
     if (method.isWritable) ScalaBundle.message("inline.all.usages.and.keep.the.method")
     else null
 }

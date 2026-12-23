@@ -16,6 +16,9 @@ import consulo.ui.RadioButton;
 import consulo.ui.RadioGroup;
 import consulo.ui.TextBox;
 import consulo.ui.TextBoxWithHistory;
+import consulo.logging.Logger;
+import consulo.ui.UIAccess;
+import consulo.util.lang.ControlFlowException;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.awt.DialogWrapper;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
@@ -47,6 +50,8 @@ import java.util.Set;
 
 @SuppressWarnings("unchecked")
 public class ScalaIntroduceFieldDialog extends DialogWrapper implements NamedDialog {
+    private static final Logger LOG = Logger.getInstance(ScalaIntroduceFieldDialog.class);
+
     private static final String PRIVATE = "Private";
     private static final String PROTECTED = "Protected";
     private static final String PUBLIC = "Public";
@@ -328,13 +333,27 @@ public class ScalaIntroduceFieldDialog extends DialogWrapper implements NamedDia
     }
 
     @Override
+    @RequiredUIAccess
     protected void doOKAction() {
-        if (!reporter.isOK(this)) return;
-        saveSettings();
+        // the conflicts are asked in a dialog of their own; this one closes once the user goes on
+        reporter.isOK(this).whenCompleteAsync((ok, error) -> {
+            if (error != null && !ControlFlowException.isControlFlow(error)) {
+                LOG.error(error);
+            }
+            if (!Boolean.TRUE.equals(ok)) {
+                return;
+            }
+            try {
+                saveSettings();
 
-        mySettings.setName(getEnteredName());
-        mySettings.setType(getSelectedType());
-        super.doOKAction();
+                mySettings.setName(getEnteredName());
+                mySettings.setType(getSelectedType());
+                super.doOKAction();
+            }
+            catch (Throwable e) {
+                LOG.error(e);
+            }
+        }, UIAccess.current());
     }
 
 

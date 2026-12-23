@@ -8,7 +8,7 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.intention.BaseElementAtCaretIntentionAction
-import consulo.application.{ApplicationManager, ReadAction}
+import consulo.application.ReadAction
 import consulo.language.editor.WriteCommandAction
 import consulo.undoRedo.{FinishMarkAction, ProjectUndoManager, StartMarkAction}
 import consulo.ui.ex.awt.Messages
@@ -30,8 +30,7 @@ import consulo.language.psi.{PsiComment, PsiDocumentManager, PsiElement, PsiFile
 import consulo.language.codeStyle.CodeStyleManager
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.language.editor.refactoring.BaseRefactoringProcessor
-import consulo.language.editor.refactoring.ui.ConflictsDialog
+import consulo.language.editor.refactoring.ui.ConflictsDialogDescriptor
 import consulo.language.editor.refactoring.ui.RefactoringUIUtil
 import consulo.util.collection.MultiMap
 import org.jetbrains.annotations.Nls
@@ -48,6 +47,10 @@ import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.S
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.{ScalaChangeSignatureProcessor, ScalaParameterInfo}
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils
 
+import consulo.logging.Logger
+import consulo.util.lang.ControlFlowException
+
+import java.util.concurrent.CompletableFuture
 import javax.swing.ListSelectionModel
 import scala.jdk.CollectionConverters._
 
@@ -185,6 +188,8 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
         updater.setModifier(modifier)
         // do not commit document now: checkForConflicts should have original content
         // while the editor should display the updated content to prevent flicker
+        // the in-place mark is finished once the conflicts are answered and the modifier is changed
+        var changed: CompletableFuture[?] = CompletableFuture.completedFuture(null)
         try {
           for {
             m <- Option(memberPointer.getElement)
@@ -197,7 +202,7 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
                 if (conflicts.nonEmpty) {
                   updater.undoChange(true)
                   PsiDocumentManager.getInstance(project).commitDocument(document)
-                  processWithConflicts(modifierList, modifier, conflicts)
+                  changed = processWithConflicts(modifierList, modifier, conflicts)
                 } else {
                   updater.undoChange(false)
                   PsiDocumentManager.getInstance(project).commitDocument(document)
@@ -206,7 +211,7 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
             }
           }
         } finally {
-          FinishMarkAction.finish(project, document, markAction)
+          changed.whenComplete((_, _) => FinishMarkAction.finish(project, document, markAction))
         }
       })
       .createPopup()
@@ -215,23 +220,30 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
 
   def getFamilyName: String = ChangeAccessModifierIntention.familyName
 
-  private def processWithConflicts(modifierList: PsiModifierList, modifier: String, conflicts: Map[PsiElement, String]): Unit = {
-    if (conflicts.nonEmpty) {
-      if (ApplicationManager.getApplication.isUnitTestMode && !BaseRefactoringProcessor.ConflictsInTestsException.isTestIgnore)
-        throw new BaseRefactoringProcessor.ConflictsInTestsException(conflicts.values.map(LocalizeValue.of(_)).toSeq.asJava)
-
-      if (!confirmInConflictsDialog(modifierList, modifier, conflicts))
-        return
+  /**
+   * @return completes on the UI thread once the user answered and the modifier is changed, or left as it is
+   */
+  private def processWithConflicts(modifierList: PsiModifierList, modifier: String, conflicts: Map[PsiElement, String]): CompletableFuture[?] = {
+    if (conflicts.isEmpty) {
+      changeModifier(modifierList, modifier, hasConflicts = false)
+      return CompletableFuture.completedFuture(null)
     }
 
-    changeModifier(modifierList, modifier, conflicts.nonEmpty)
+    confirmInConflictsDialog(modifierList, modifier, conflicts).whenComplete { (ok, _) =>
+      if (java.lang.Boolean.TRUE == ok && modifierList.isValid)
+        try changeModifier(modifierList, modifier, hasConflicts = true)
+        catch {
+          case e: Throwable if !ControlFlowException.isControlFlow(e) => ChangeAccessModifierIntention.LOG.error(e)
+        }
+    }
   }
 
-  private def confirmInConflictsDialog(modifierList: PsiModifierList, modifier: String, conflicts: Map[PsiElement, String]): Boolean = {
+  private def confirmInConflictsDialog(modifierList: PsiModifierList, modifier: String,
+                                       conflicts: Map[PsiElement, String]): CompletableFuture[java.lang.Boolean] = {
     val conflictMap = new MultiMap[PsiElement, LocalizeValue]()
     conflicts.foreach { case (element, message) => conflictMap.putValue(element, LocalizeValue.of(message)) }
-    val dialog = new ConflictsDialog(modifierList.getProject, conflictMap, () => changeModifier(modifierList, modifier, hasConflicts = true))
-    dialog.showAndGet
+    new ConflictsDialogDescriptor(modifierList.getProject, conflictMap, () => changeModifier(modifierList, modifier, hasConflicts = true))
+      .showAsync()
   }
 
   private def changeModifier(modifierList: PsiModifierList, modifier: String, hasConflicts: Boolean): Unit = {
@@ -315,6 +327,8 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
 }
 
 object ChangeAccessModifierIntention {
+  private val LOG = Logger.getInstance(classOf[ChangeAccessModifierIntention])
+
   val actionName: String =
     ScalaCodeInsightBundle.message("change.access.modifier.intention")
 

@@ -35,7 +35,7 @@ final class ScalaInlineVariableDialog(pattern: ScBindingPattern, variable: ScVal
 
   override def inlineThisText: String = ScalaBundle.message("inline.this.usage.only.and.keep.the.variable")
 
-  override def getKeepTheDeclarationText: String =
+  override def keepTheDeclarationText: String =
     if (pattern.isWritable) ScalaBundle.message("inline.all.usages.and.keep.the.variable")
     else null
 }
