@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.lang.refactoring.extractTrait
 
 import consulo.localize.LocalizeValue
+import consulo.logging.Logger
 import consulo.language.editor.CommonDataKeys
 import consulo.dataContext.DataContext
 import consulo.codeEditor.{Editor, ScrollType}
@@ -8,7 +9,8 @@ import consulo.project.Project
 import com.intellij.java.language.psi.{JavaPsiFacade, PsiClass, PsiMember}
 import consulo.language.psi.{PsiElement, PsiFile, PsiNamedElement}
 import consulo.language.psi.util.PsiTreeUtil
-import com.intellij.java.impl.refactoring.extractSuperclass.ExtractSuperClassUtil
+import consulo.language.editor.refactoring.BaseRefactoringProcessor
+import consulo.ui.UIAccess
 import consulo.util.collection.MultiMap
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.ScalaBundle
@@ -30,6 +32,10 @@ import org.jetbrains.plugins.scala.statistics.ScalaRefactoringUsagesCollector
 import scala.collection.mutable
 import scala.jdk.CollectionConverters._
 
+object ScalaExtractTraitHandler {
+  private val LOG = Logger.getInstance(classOf[ScalaExtractTraitHandler])
+}
+
 class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
 
   val REFACTORING_NAME: String = ScalaBundle.message("extract.trait.title")
@@ -41,9 +47,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
     val element: PsiElement = file.findScalaLikeFile.map(_.findElementAt(offset)).orNull
     if (element == null) return
     val clazz = PsiTreeUtil.getParentOfType(element, classOf[ScTemplateDefinition])
-    val typeAdjuster = new TypeAdjuster()
-    invokeOnClass(clazz, project, typeAdjuster)
-    typeAdjuster.adjustTypes()
+    invokeOnClass(clazz, project)
   }
 
   override def invoke(elements: Array[PsiElement])
@@ -58,9 +62,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
     if (dataContext != null) {
       val editor: Editor = dataContext.getData(CommonDataKeys.EDITOR)
       if (editor != null && clazz != null) {
-        val typeAdjuster = new TypeAdjuster()
-        invokeOnClass(clazz, project, typeAdjuster)
-        typeAdjuster.adjustTypes()
+        invokeOnClass(clazz, project)
       }
     }
   }
@@ -96,7 +98,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
     }
   }
 
-  private def invokeOnClass(clazz: ScTemplateDefinition, project: Project, typeAdjuster: TypeAdjuster): Unit = {
+  private def invokeOnClass(clazz: ScTemplateDefinition, project: Project): Unit = {
     if (clazz == null) return
 
     ScalaRefactoringUsagesCollector.logExtractTrait(project)
@@ -113,16 +115,23 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
     extractInfo.conflicts.entrySet().forEach { entry =>
       entry.getValue.forEach(message => localizedConflicts.putValue(entry.getKey, LocalizeValue.of(message)))
     }
-    val isOk = ExtractSuperClassUtil.showConflicts(dialog, localizedConflicts, clazz.getProject)
-    if (!isOk) return
-
     val name = dialog.getTraitName
     val packName = dialog.getPackageName
 
-    inWriteCommandAction {
-      val newTrait = createTraitFromTemplate(name, packName, clazz)
-      finishExtractTrait(newTrait, extractInfo, typeAdjuster)
-    }(using project)
+    // the dialog is closed already, so only the conflicts are asked
+    BaseRefactoringProcessor.processConflictsAsync(clazz.getProject, localizedConflicts).thenAcceptAsync(
+      (isOk: java.lang.Boolean) => {
+        if (java.lang.Boolean.TRUE == isOk) {
+          val typeAdjuster = new TypeAdjuster()
+          inWriteCommandAction {
+            val newTrait = createTraitFromTemplate(name, packName, clazz)
+            finishExtractTrait(newTrait, extractInfo, typeAdjuster)
+          }(using project)
+          typeAdjuster.adjustTypes()
+        }
+      },
+      UIAccess.current()
+    ).whenComplete((_, error) => if (error != null) ScalaExtractTraitHandler.LOG.error(error))
   }
 
   private def finishExtractTrait(trt: ScTrait, extractInfo: ExtractInfo, typeAdjuster: TypeAdjuster): Unit = {
