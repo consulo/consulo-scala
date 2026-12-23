@@ -8,8 +8,9 @@ import consulo.undoRedo.{ProjectUndoManager, StartMarkAction}
 import consulo.document.event.{DocumentEvent, DocumentListener}
 import consulo.codeEditor.markup.RangeHighlighter
 import consulo.codeEditor.{Editor, ScrollType}
+import consulo.disposer.Disposer
+import consulo.localize.LocalizeValue
 import consulo.project.Project
-import consulo.ui.ex.awt.VerticalFlowLayout
 import consulo.document.util.TextRange
 import consulo.virtualFileSystem.VirtualFile
 import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiFile, PsiNamedElement}
@@ -17,11 +18,12 @@ import consulo.language.psi.scope.LocalSearchScope
 import consulo.content.scope.SearchScope
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.editor.refactoring.introduce.inplace.InplaceVariableIntroducer
-import consulo.ui.ex.JBColor
-import consulo.ui.ex.awt.NonFocusableCheckBox
-import consulo.ui.ex.awtUnsafe.TargetAWT
+import consulo.ui.{CheckBox, Component, HorizontalAlignment, Label, Space, UIAccess}
+import consulo.ui.annotation.RequiredUIAccess
+import consulo.ui.layout.{HorizontalLayout, VerticalLayout}
+import consulo.ui.style.ComponentColors
 import org.jetbrains.plugins.scala.ScalaBundle
-import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, inWriteAction, invokeLater}
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, inWriteAction}
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
@@ -42,9 +44,6 @@ import org.jetbrains.plugins.scala.language.util._
 import org.jetbrains.plugins.scala.rt.util._
 import org.jetbrains.plugins.scala.shared.util._
 
-import java.awt._
-import java.awt.event.ActionEvent
-import javax.swing._
 import scala.annotation.nowarn
 import scala.collection.immutable.ArraySeq
 import scala.collection.mutable
@@ -61,22 +60,22 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
 
   import ScalaInplaceVariableIntroducer._
 
-  private var myVarCheckbox: JCheckBox = scala.compiletime.uninitialized
-  private var mySpecifyTypeChb: JCheckBox = scala.compiletime.uninitialized
+  private var myVarCheckbox: CheckBox = scala.compiletime.uninitialized
+  private var mySpecifyTypeChb: CheckBox = scala.compiletime.uninitialized
   private var myDeclarationStartOffset: Int = 0
   private val newDeclaration = findDeclaration(namedElement)
   private var myCheckIdentifierListener: Option[DocumentListener] = None
   private val myFile: PsiFile = namedElement.getContainingFile
-  private val myBalloonPanel: JPanel = new JPanel()
+  private val myBalloonPanel: VerticalLayout = VerticalLayout.create(Space.NONE, HorizontalAlignment.CENTER)
   private var nameIsValid: Boolean = true
   private val isForBinding: Boolean = newDeclaration.exists(_.is[ScForBinding])
   private val initialName = ScalaNamesUtil.scalaName(namedElement)
 
-  private val myLabel = new JLabel()
-  private val myLabelPanel = new JPanel()
+  private val myLabel = Label.create()
+  private val myLabelPanel = VerticalLayout.create(Space.NONE, HorizontalAlignment.CENTER)
 
-  private val myChbPanel = new JPanel()
-  private val typePanel = new JPanel()
+  private val myChbPanel = VerticalLayout.create()
+  private val typePanel = HorizontalLayout.create()
 
   private val needTypeDefault: Boolean = needsTypeAnnotation(namedElement, expr, forceInferType)
 
@@ -128,21 +127,22 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
   }
 
   private def needInferType =
-    if (mySpecifyTypeChb != null) mySpecifyTypeChb.isSelected
+    if (mySpecifyTypeChb != null) mySpecifyTypeChb.getValue.booleanValue
     else needTypeDefault
 
   override def getInitialName: String = initialName
 
-  override protected def getComponent: JComponent = {
+  @RequiredUIAccess
+  override protected def getComponent: Component = {
     if (!isForBinding) {
-      myVarCheckbox = new NonFocusableCheckBox(ScalaBundle.message("introduce.variable.declare.as.var"))
-      myVarCheckbox.setMnemonic('v')
-      myVarCheckbox.addActionListener((_: ActionEvent) => {
+      myVarCheckbox = CheckBox.create(LocalizeValue.of(ScalaBundle.message("introduce.variable.declare.as.var")))
+      myVarCheckbox.setFocusable(false)
+      myVarCheckbox.addValueListener(_ => {
         writeCommandAction(myProject)
           .withName(getCommandName)
           .withGroupId(getCommandName)
           .run(() => {
-            val asVar = myVarCheckbox.isSelected
+            val asVar = myVarCheckbox.getValue.booleanValue
             getDeclaration.collect {
               case value: ScValue if asVar => (value, createVarFromValDeclaration(value))
               case variable: ScVariableDefinition if !asVar => (variable, createValFromVarDefinition(variable))
@@ -158,10 +158,10 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
     maybeSelectedType
       .filterNot(_ => forceInferType)
       .foreach { selectedType =>
-        mySpecifyTypeChb = new NonFocusableCheckBox(ScalaBundle.message("introduce.variable.specify.type.explicitly"))
-        mySpecifyTypeChb.setSelected(needTypeDefault)
-        mySpecifyTypeChb.setMnemonic('t')
-        mySpecifyTypeChb.addItemListener(_ => handleSpecifyTypeCheckboxChange(selectedType))
+        mySpecifyTypeChb = CheckBox.create(LocalizeValue.of(ScalaBundle.message("introduce.variable.specify.type.explicitly")))
+        mySpecifyTypeChb.setFocusable(false)
+        mySpecifyTypeChb.setValue(needTypeDefault)
+        mySpecifyTypeChb.addValueListener(_ => handleSpecifyTypeCheckboxChange(selectedType))
       }
 
     myCheckIdentifierListener = Some(checkIdentifierListener())
@@ -255,64 +255,56 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
     })
   }
 
-  private def setUpTypePanel(): JPanel = {
-    typePanel.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0))
-
+  @RequiredUIAccess
+  private def setUpTypePanel(): HorizontalLayout = {
     if (mySpecifyTypeChb != null) {
       typePanel.add(mySpecifyTypeChb)
 
-      val myLinkContainer = new JPanel
-      myLinkContainer.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0))
-      typePanel.add(myLinkContainer)
-
       val link = TypeAnnotationsSettingsLink.create(project)
       link.addHyperlinkListener(_ => {
-        invokeLater {
-          mySpecifyTypeChb.setSelected(needTypeDefault)
-        }
+        // the listener runs on the ui the link is shown in, and the reset stays on that ui
+        val uiAccess = UIAccess.current()
+        uiAccess.give(() => {
+          if (mySpecifyTypeChb.getValue.booleanValue != needTypeDefault) {
+            mySpecifyTypeChb.setValue(needTypeDefault)
+          }
+        })
       })
 
-      myLinkContainer.add(TargetAWT.to(link))
+      typePanel.add(link)
     }
 
     typePanel
   }
 
+  @RequiredUIAccess
   private def setBalloonPanel(nameIsValid: Boolean): Unit = {
     this.nameIsValid = nameIsValid
 
-    myChbPanel.setLayout(new VerticalFlowLayout)
-    myChbPanel.setBorder(null)
-    Seq(myVarCheckbox, setUpTypePanel()).filter(_ != null).foreach { chb =>
+    Seq[Component](myVarCheckbox, setUpTypePanel()).filter(_ != null).foreach { chb =>
       myChbPanel.add(chb)
       chb.setEnabled(nameIsValid)
     }
 
-    myLabel.setText(ScalaBundle.message("introduce.variable.identifier.is.not.valid"))
-    myLabel.setForeground(JBColor.RED)
-    myLabelPanel.setLayout(new BoxLayout(myLabelPanel, BoxLayout.X_AXIS))
-    myLabelPanel.add(Box.createHorizontalGlue())
+    myLabel.setText(LocalizeValue.of(ScalaBundle.message("introduce.variable.identifier.is.not.valid")))
+    myLabel.setForegroundColor(ComponentColors.ERROR_FOREGROUND)
     myLabelPanel.add(myLabel)
-    myLabelPanel.add(Box.createHorizontalGlue())
 
-    if (!nameIsValid) myBalloonPanel.add(myLabelPanel)
-    else myBalloonPanel.add(myChbPanel)
+    myBalloonPanel.add(myLabelPanel)
+    myBalloonPanel.add(myChbPanel)
+    myLabelPanel.setVisible(!nameIsValid)
+    myChbPanel.setVisible(nameIsValid)
   }
 
+  @RequiredUIAccess
   private def resetBalloonPanel(nameIsValid: Boolean): Unit = {
     def isBulkUpdate = myEditor.getDocument.isInBulkUpdate
 
-    if (myBalloon == null || myBalloon.isDisposed || isBulkUpdate) return
-    if (!nameIsValid) {
-      myBalloonPanel.add(myLabelPanel)
-      myBalloonPanel.remove(myChbPanel)
-    }
-    else {
-      myBalloonPanel.add(myChbPanel)
-      myBalloonPanel.remove(myLabelPanel)
-    }
+    if (myBalloon == null || myBalloonTracker == null || Disposer.isDisposed(myBalloonTracker) || isBulkUpdate) return
+    myLabelPanel.setVisible(!nameIsValid)
+    myChbPanel.setVisible(nameIsValid)
     Seq(myVarCheckbox, mySpecifyTypeChb).filter(_ != null).foreach(_.setEnabled(nameIsValid))
-    myBalloon.revalidate()
+    myBalloonTracker.revalidate()
   }
 
   protected override def moveOffsetAfter(success: Boolean): Unit = {
@@ -370,7 +362,7 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
     }
 
     if (mySpecifyTypeChb != null && !isForBinding)
-      ScalaApplicationSettings.getInstance.INTRODUCE_VARIABLE_EXPLICIT_TYPE = mySpecifyTypeChb.isSelected
+      ScalaApplicationSettings.getInstance.INTRODUCE_VARIABLE_EXPLICIT_TYPE = mySpecifyTypeChb.getValue.booleanValue
 
     try {
       val named = namedElement(getDeclaration).orNull

@@ -8,7 +8,6 @@ import consulo.language.editor.util.PsiUtilBase.getElementAtCaret
 import consulo.language.psi.{PsiElement, PsiNamedElement}
 import consulo.language.editor.refactoring.rename.inplace.InplaceRefactoring
 import consulo.language.editor.refactoring.rename.{PsiElementRenameHandler, RenamePsiElementProcessor}
-import consulo.ui.ex.awt.JBList
 import org.jetbrains.annotations.{Nls, Nullable}
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, invokeLaterInTransaction}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.inNameContext
