@@ -36,7 +36,7 @@ sealed abstract class NumberLiteralQuickFix[L <: Numeric](private val literal: L
 
   override final def startInWriteAction: Boolean = true
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
     replaceLiteral(PsiTreeUtil.findSameElementInCopy(literal, file))
     IntentionPreviewInfo.DIFF
   }

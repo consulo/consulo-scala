@@ -7,6 +7,7 @@ import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.project.Project
 import consulo.util.lang.StringUtil
 import consulo.language.psi.PsiElement
@@ -57,6 +58,8 @@ class SbtUpdateDependencyVersionQuickFix(elem: PsiElement, newVer: String)
       case ref: ScReferenceExpression =>
         ref.resolve() match {
           case (_: ScReferencePattern) & inNameContext(ScPatternDefinition.expr(expr)) => expr match {
+            // the version is defined in another file, which a preview must not change
+            case _ if IntentionPreviewUtils.isIntentionPreviewActive && !IntentionPreviewUtils.isPreviewElement(expr) =>
             case str: ScStringLiteral =>
               str.replace(createExpressionFromText("\"" + StringUtil.escapeStringCharacters(newVer) + "\"", features))
             case _ =>

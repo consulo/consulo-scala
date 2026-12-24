@@ -62,7 +62,7 @@ object ModifierQuickFix {
       formatModifierList(modifierList)
     }
 
-    override def getFamilyName: String = ScalaBundle.message("remove.named.modifier.fix", modifierElement.getText)
+    override val getFamilyName: String = ScalaBundle.message("remove.named.modifier.fix", modifierElement.getText)
   }
 
   final class Remove(listOwner: ScModifierListOwner, @Nullable nameId: PsiElement, modifier: ScalaModifier) extends ModifierQuickFix(listOwner) {
@@ -73,7 +73,7 @@ object ModifierQuickFix {
       formatModifierList(modifierList)
     }
 
-    override def getFamilyName: String =
+    override val getFamilyName: String =
       if (nameId == null) ScalaBundle.message("remove.named.modifier.fix", modifier.text)
       else JavaQuickFixLocalize.removeModifierFix(nameId.getText, modifier.text).get
   }
@@ -85,7 +85,7 @@ object ModifierQuickFix {
       modifierList.setModifierProperty(modifier.text, true)
     }
 
-    override def getFamilyName: String =
+    override val getFamilyName: String =
       if (nameId == null) ScalaBundle.message("add.modifier.fix.without.name", modifier.text)
       else JavaQuickFixLocalize.addModifierFix(nameId.getText, modifier.text).get
   }

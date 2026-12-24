@@ -44,7 +44,7 @@ public class RenameElementQuickfix extends LocalQuickFixOnPsiElement implements 
     // upstream: getHandler(DataContext) picked a context specific rename handler; Consulo's RefactoringQuickFix
     // has no such hook - the rename handler created by RefactoringActionHandlerFactory dispatches by data context itself
 
-    // upstream: override of LocalQuickFix.generatePreview (no intention preview in Consulo)
+    @Override
     public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
         PsiElement element = getElementToRefactor(previewDescriptor.getPsiElement());
         if (element instanceof ScNamedElement namedElement) {

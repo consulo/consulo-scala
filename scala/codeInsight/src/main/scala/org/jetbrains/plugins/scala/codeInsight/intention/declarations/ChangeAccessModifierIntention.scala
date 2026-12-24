@@ -8,7 +8,9 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.intention.BaseElementAtCaretIntentionAction
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.application.ReadAction
+import consulo.application.util.HtmlChunk
 import consulo.language.editor.WriteCommandAction
 import consulo.undoRedo.{FinishMarkAction, ProjectUndoManager, StartMarkAction}
 import consulo.ui.ex.awt.Messages
@@ -124,6 +126,25 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
           startUpdatingModifier(member, possibleModifiers, file, project, editor)
       }
     }
+
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+    val element = Option(file.findElementAt(editor.getCaretModel.getOffset))
+    (element.flatMap(findMember), targetModifier) match {
+      case (Some(member), Some(targetModifier)) =>
+        setModifier(member.getModifierList, targetModifier)(using project)
+        IntentionPreviewInfo.DIFF
+      case (Some(member), None) =>
+        new IntentionPreviewInfo.Html(HtmlChunk.text(
+          ScalaCodeInsightBundle.message(
+            "change.access.modifier.preview",
+            getMemberDescription(member).getOrElse(""),
+            availableModifiers(member).map("'" + _ + "'").mkString(", ")
+          )
+        ))
+      case _ =>
+        IntentionPreviewInfo.EMPTY
+    }
+  }
 
   private def directlySetModifier(member: ScMember, modifier: String): Unit = {
     val modifierList = member.getModifierList

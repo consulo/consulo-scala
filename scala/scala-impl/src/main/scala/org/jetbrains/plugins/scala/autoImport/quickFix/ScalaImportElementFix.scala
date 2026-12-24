@@ -8,6 +8,8 @@ import com.intellij.java.impl.codeInsight.JavaProjectCodeInsightSettings
 import consulo.language.editor.hint.HintManager
 import consulo.language.editor.inspection.PriorityAction
 import consulo.language.editor.intention.HintAction
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
+import consulo.application.SideEffectGuard.SideEffectNotAllowedException
 import consulo.application.{ApplicationManager, ReadAction}
 import consulo.codeEditor.imaginary.ImaginaryEditor
 import consulo.codeEditor.{Editor, LogicalPosition}
@@ -61,9 +63,13 @@ abstract class ScalaImportElementFix[Element <: ElementToImport](val place: PsiE
                            editor: Editor,
                            file: PsiFile): Boolean = {
     if (editor != null) {
-      // upstream: SideEffectNotAllowedException (com.intellij.model.SideEffectGuard, no counterpart in Consulo) was caught here
-      // to not schedule the computation inside an intention preview
-      scheduleComputationOnce(editor)
+      try {
+        scheduleComputationOnce(editor)
+      } catch {
+        // Do not schedule the computation inside an intention preview. The availability is checked before the preview session
+        // is started, so IntentionPreviewUtils knows nothing about it yet, but side effects are already forbidden
+        case _: SideEffectNotAllowedException => return false
+      }
     }
 
     isAvailable && file.hasScalaPsi
@@ -105,7 +111,8 @@ abstract class ScalaImportElementFix[Element <: ElementToImport](val place: PsiE
 
   override def startInWriteAction: Boolean = true
 
-  // upstream: generatePreview returned IntentionPreviewInfo.EMPTY (no intention preview in Consulo)
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+    IntentionPreviewInfo.EMPTY
 
   protected def getHintRange: (Int, Int) = hintRange(place)
 

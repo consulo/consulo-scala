@@ -56,7 +56,7 @@ private object AbsoluteImportInspection {
       }
     }
 
-    def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
+    override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
       IntentionPreviewInfo.EMPTY
   }
 }

@@ -52,7 +52,7 @@ final class ScalaOptimizeImportsFix extends ScalaOptimizeImportsFixBase with Hig
 
   override def getText: LocalizeValue = JavaQuickFixLocalize.optimizeImportsFix()
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 
@@ -69,7 +69,7 @@ final class ScalaEnableOptimizeImportsOnTheFlyFix extends ScalaOptimizeImportsFi
     super.invoke(project, editor, file)
   }
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 
@@ -89,7 +89,7 @@ final class MarkImportAsAlwaysUsed(importText: String) extends SyntheticIntentio
     FileContentUtil.reparseFiles(project, Seq(file.getVirtualFile).asJava, true)
   }
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
     val settings = ScalaCodeStyleSettings.getInstance(project)
     val updatedList: java.util.List[String] = (settings.getAlwaysUsedImports ++ Array(importText)).sorted.toList.asJava
     IntentionPreviewInfo.addListOption(updatedList, importText,

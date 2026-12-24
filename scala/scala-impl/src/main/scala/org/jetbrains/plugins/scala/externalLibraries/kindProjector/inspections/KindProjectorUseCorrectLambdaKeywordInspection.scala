@@ -75,7 +75,7 @@ final class ChangeLambdaCodeStyleSetting(useGreekLambda: Boolean) extends LocalQ
     ScalaCodeStyleSettings.getInstance(project).REPLACE_LAMBDA_WITH_GREEK_LETTER = useGreekLambda
   }
 
-  def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 

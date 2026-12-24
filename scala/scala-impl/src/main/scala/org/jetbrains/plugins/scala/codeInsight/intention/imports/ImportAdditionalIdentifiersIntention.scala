@@ -37,7 +37,7 @@ class ImportAdditionalIdentifiersIntention extends PsiElementBaseIntentionAction
 
   override def startInWriteAction(): Boolean = false
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
     val element = file.findElementAt(editor.getCaretModel.getOffset)
     check(project, editor, element) match {
       case Some(action) =>

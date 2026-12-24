@@ -14,6 +14,7 @@ import consulo.application.ApplicationManager
 import consulo.ui.ModalityState
 import consulo.undoRedo.{CommandProcessor, UndoConfirmationPolicy}
 import consulo.language.editor.WriteCommandAction
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.logging.Logger
 import consulo.codeEditor.Editor
 import consulo.document.RangeMarker
@@ -1569,6 +1570,8 @@ package object extensions {
 
   def inWriteAction[T](body: => T): T = ApplicationManager.getApplication match {
     case application if application.isWriteAccessAllowed => body
+    // a preview changes a copy of the file under a read action, where a write action can't be started
+    case _ if IntentionPreviewUtils.isIntentionPreviewActive => body
     case application => application.runWriteAction(body)
   }
 

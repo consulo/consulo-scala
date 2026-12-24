@@ -5,6 +5,7 @@ import consulo.document.util.TextRange
 import consulo.document.{Document, RangeMarker}
 import consulo.language.codeStyle.CodeStyleManager
 import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.language.psi.PsiFile
 import consulo.localize.LocalizeValue
 import consulo.project.Project
@@ -15,7 +16,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 
 import scala.jdk.CollectionConverters.*
 
-// upstream: also generatePreview (no intention preview in Consulo)
 private final class CompilerDiagnosticIntentionAction private (
   text: String,
   textEdits: Seq[(RangeMarker, String)]
@@ -34,6 +34,17 @@ private final class CompilerDiagnosticIntentionAction private (
   }
 
   override def startInWriteAction(): Boolean = true
+
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+    val document = file.getFileDocument
+    val textEditCopies = textEdits.map { case (marker, text) =>
+      val markerCopy = document.createRangeMarker(marker.getStartOffset, marker.getEndOffset)
+      markerCopy.setGreedyToRight(true)
+      (markerCopy, text)
+    }
+    applyDiagnostic(project, file, document, textEditCopies)
+    IntentionPreviewInfo.DIFF
+  }
 
   private def applyDiagnostic(
     project: Project,

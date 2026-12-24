@@ -54,7 +54,7 @@ class ExpandPatternIntention extends PsiElementBaseIntentionAction {
     }
   }
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
     val element = file.findElementAt(editor.getCaretModel.getOffset)
     findReferencePattern(element) match {
       case Some((origPattern, newPatternText)) =>

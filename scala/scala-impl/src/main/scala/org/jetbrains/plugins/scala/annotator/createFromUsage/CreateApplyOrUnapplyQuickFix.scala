@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.annotator.createFromUsage
 
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.intention.IntentionAction
-import consulo.language.editor.intention.preview.IntentionPreviewInfo
+import consulo.language.editor.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.{CodeInsightUtilCore, FileModificationService}
 import consulo.codeEditor.Editor
@@ -87,7 +87,8 @@ abstract class CreateApplyOrUnapplyQuickFix(td: ScTypeDefinition)
     }
   }
 
-  def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+    if (td.getContainingFile != IntentionPreviewUtils.getOriginalFile(file)) return IntentionPreviewInfo.EMPTY
     createAndAdjustEntity(PsiTreeUtil.findSameElementInCopy(td, file))
     IntentionPreviewInfo.DIFF
   }

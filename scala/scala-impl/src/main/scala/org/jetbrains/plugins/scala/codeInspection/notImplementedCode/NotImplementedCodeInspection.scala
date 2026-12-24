@@ -9,7 +9,8 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
-import consulo.language.editor.inspection.{LocalInspectionTool, ProblemsHolder}
+import consulo.language.editor.inspection.{LocalInspectionTool, ProblemDescriptor, ProblemsHolder}
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiElementVisitor}
 import org.jetbrains.plugins.scala.annotator.TemplateUtils
@@ -45,5 +46,8 @@ class NotImplementedCodeInspection extends LocalInspectionTool {
       // Thus when the quick fix is invoked in Scala REPL, a new editor will be opened (like in SCL-3750)
       TemplateUtils.positionCursorAndStartTemplate(elem, template, originalEditor = None)
     }
+
+    override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
+      IntentionPreviewInfo.EMPTY
   }
 }

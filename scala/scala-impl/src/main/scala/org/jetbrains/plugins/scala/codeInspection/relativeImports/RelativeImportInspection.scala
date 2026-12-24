@@ -81,7 +81,7 @@ private final class EnableFullQualifiedImports extends LocalQuickFix {
     ScalaCodeStyleSettings.getInstance(project).setAddFullQualifiedImports(true)
   }
 
-  def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 
