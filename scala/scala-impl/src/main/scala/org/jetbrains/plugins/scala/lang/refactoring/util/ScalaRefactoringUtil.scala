@@ -2,17 +2,14 @@ package org.jetbrains.plugins.scala.lang.refactoring.util
 
 import consulo.language.editor.PsiEquivalenceUtil
 import consulo.language.editor.highlight.HighlightManager
-import consulo.language.editor.refactoring.unwrap.ScopeHighlighter
+import consulo.language.editor.refactoring.introduce.{IntroduceTarget, IntroduceTargetChooser}
+import consulo.localize.LocalizeValue
 import consulo.application.ApplicationManager
 import consulo.codeEditor.EditorColors
-import consulo.colorScheme.EditorColorsScheme
-import consulo.codeEditor.markup.{HighlighterLayer, HighlighterTargetArea, MarkupModel, RangeHighlighter}
-import consulo.colorScheme.TextAttributes
+import consulo.codeEditor.markup.RangeHighlighter
 import consulo.document.{Document, RangeMarker}
 import consulo.codeEditor.{Editor, SelectionModel}
 import consulo.project.Project
-import consulo.ui.ex.popup.{JBPopup, JBPopupFactory}
-import consulo.ui.ex.popup.event.{JBPopupListener, LightweightWindowEvent}
 import consulo.util.dataholder.Key
 import consulo.document.util.TextRange
 import consulo.virtualFileSystem.ReadonlyStatusHandler
@@ -22,7 +19,7 @@ import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.scope.{GlobalSearchScope, LocalSearchScope}
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.editor.refactoring.util.CommonRefactoringUtil
-import java.util.function.Consumer
+import java.util.function.{Consumer, Function => JFunction}
 import org.jetbrains.annotations.{Nls, TestOnly}
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
@@ -51,10 +48,8 @@ import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator.isIdenti
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 import org.jetbrains.plugins.scala.project.ProjectExt
 
-import java.awt.Component
 import java.util.Collections
 import java.{lang, util => ju}
-import javax.swing.{DefaultListCellRenderer, JList, ListCellRenderer}
 import scala.annotation.tailrec
 import scala.collection.immutable.ArraySeq
 import scala.collection.mutable
@@ -507,6 +502,8 @@ object ScalaRefactoringUtil {
   }
 
   /**
+   * Shows the items in a list popup over the editor; the element of the selected item is highlighted in the editor.
+   *
    * '''ATTENTION''': for PSI elements use [[showPsiChooser]]
    */
   private[scala] def showChooserGeneric[T](
@@ -515,128 +512,46 @@ object ScalaRefactoringUtil {
     @Nls title: String,
     presentation: T => String,
     toHighlight: T => PsiElement
-  )(implicit project: Project, editor: Editor): Unit =
-    showChooserImpl(onChosen) { chooserModel =>
-      JBPopupFactory.getInstance
-        .createPopupChooserBuilder(elements.asJava)
-        .setTitle(title)
-        .setMovable(false)
-        .setResizable(false)
-        .setRequestFocus(true)
-        .addListener(chooserModel.highlighterPopupListener)
-        .setItemChosenCallback(chooserModel.elementChosen)
-        .setItemSelectedCallback { item =>
-          if (item != null) {
-            val psiElement = toHighlight(item)
-            if (psiElement != null) {
-              chooserModel.highlightPsi.accept(psiElement)
-            }
-          }
-        }
-        .setRenderer(new DefaultListCellRenderer {
-          override def getListCellRendererComponent(list: JList[?], value: Object, index: Int, isSelected: Boolean, cellHasFocus: Boolean): Component = {
-            val rendererComponent: Component = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-            val element: T = value.asInstanceOf[T]
-            setText(presentation(element))
-            rendererComponent
-          }
-        }.asInstanceOf[ListCellRenderer[T]])
-        .createPopup
-    }
+  )(implicit project: Project, editor: Editor): Unit = {
+    val targets = elements.map(element => new ChooserTarget[T](element, presentation(element), toHighlight(element)))
+    val callback: Consumer[ChooserTarget[T]] = (target: ChooserTarget[T]) => invokeChosen(onChosen, target.item)
 
+    IntroduceTargetChooser.showIntroduceTargetChooser[ChooserTarget[T]](editor, targets.asJava, callback, LocalizeValue.of(title), -1)
+  }
+
+  /**
+   * Shows the elements in a list popup over the editor; the selected one is highlighted in the editor.
+   * The texts and the highlighted ranges are computed in a background read action, the popup is shown after it.
+   */
   def showPsiChooser[T <: PsiElement](elements: Seq[T],
                                       onChosen: T => Unit,
                                       @Nls title: String,
                                       presentation: T => String,
                                       toHighlight: PsiElement => PsiElement = identity,
                                       selection: Option[T] = None)
-                                     (implicit project: Project, editor: Editor): Unit =
-    showChooserImpl(onChosen) { chooserModel =>
-      // upstream: PsiTargetNavigator with builderConsumer (not available in Consulo PsiTargetNavigator API)
-      val builder = JBPopupFactory.getInstance
-        .createPopupChooserBuilder(elements.asJava)
-        .setTitle(title)
-        .setMovable(false)
-        .setResizable(false)
-        .setRequestFocus(true)
-        .addListener(chooserModel.highlighterPopupListener)
-        .setItemChosenCallback(chooserModel.elementChosen)
-        .setItemSelectedCallback { item =>
-          if (item != null) {
-            val psiElement = toHighlight(item)
-            if (psiElement != null) {
-              chooserModel.highlightPsi.accept(psiElement)
-            }
-          }
-        }
-        .setRenderer(new DefaultListCellRenderer {
-          override def getListCellRendererComponent(list: JList[?], value: Object, index: Int, isSelected: Boolean, cellHasFocus: Boolean): Component = {
-            val rendererComponent: Component = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-            val element: T = value.asInstanceOf[T]
-            setText(presentation(element))
-            rendererComponent
-          }
-        }.asInstanceOf[ListCellRenderer[T]])
-      selection.foreach(builder.setSelectedValue(_, true))
-      builder.createPopup
+                                     (implicit project: Project, editor: Editor): Unit = {
+    val callback: Consumer[T] = (element: T) => invokeChosen(onChosen, element)
+    val renderer: JFunction[T, String] = (element: T) => presentation(element)
+    val ranger: JFunction[PsiElement, TextRange] = (element: PsiElement) => toHighlight(element).getTextRange
+    val selectionIndex = selection.map(elements.indexOf(_)).getOrElse(-1)
+
+    IntroduceTargetChooser.showChooser[T](editor, elements.asJava, callback, renderer, LocalizeValue.of(title), selectionIndex, ranger)
+  }
+
+  private def invokeChosen[T](onChosen: T => Unit, element: T)(implicit project: Project): Unit =
+    invokeLaterInTransaction(project.unloadAwareDisposable) {
+      onChosen(element)
     }
 
-  /** See [[showChooserImpl]] */
-  private final case class HighlightingChooserModel[T](
-    elementChosen: Consumer[T],
-    highlightPsi: Consumer[PsiElement],
-    highlighterPopupListener: JBPopupListener,
-  )
+  /** An item of [[showChooserGeneric]]: it is not an element itself, it only has one to highlight. */
+  private final class ChooserTarget[T](val item: T, text: String, toHighlight: PsiElement) extends IntroduceTarget {
+    override def getTextRange: TextRange = toHighlight.getTextRange
 
-  private def showChooserImpl[T](onChosen: T => Unit)
-                                (createPopup: HighlightingChooserModel[T] => JBPopup)
-                                (implicit project: Project, editor: Editor): Unit = {
-    class Selection {
-      private val selectionModel: SelectionModel = editor.getSelectionModel
-      private val (start, end) = (selectionModel.getSelectionStart, selectionModel.getSelectionEnd)
-      private val scheme: EditorColorsScheme = editor.getColorsScheme
-      private val textAttributes = new TextAttributes
-      private var selectionHighlighter: RangeHighlighter = scala.compiletime.uninitialized
-      private val markupModel: MarkupModel = editor.getMarkupModel
+    override def getPlace: PsiElement = toHighlight
 
-      locally {
-        textAttributes.setForegroundColor(scheme.getColor(EditorColors.SELECTION_FOREGROUND_COLOR))
-        textAttributes.setBackgroundColor(scheme.getColor(EditorColors.SELECTION_BACKGROUND_COLOR))
-      }
+    override def render(): String = text
 
-      def addHighlighter(): Unit = if (selectionHighlighter == null) {
-        selectionHighlighter = markupModel.addRangeHighlighter(start, end, HighlighterLayer.SELECTION + 1,
-          textAttributes, HighlighterTargetArea.EXACT_RANGE)
-      }
-
-      def removeHighlighter(): Unit = if (selectionHighlighter != null) markupModel.removeHighlighter(selectionHighlighter)
-    }
-
-    val selection = new Selection
-    val highlighter: ScopeHighlighter = new ScopeHighlighter(editor)
-
-    val chooserModel = HighlightingChooserModel[T](
-      elementChosen = element => invokeLaterInTransaction(project.unloadAwareDisposable) {
-        onChosen(element)
-      },
-      highlightPsi = psiElement => {
-        highlighter.dropHighlight()
-        if (psiElement != null) {
-          highlighter.highlight(psiElement, ju.Collections.singletonList(psiElement))
-        }
-      },
-      highlighterPopupListener = new JBPopupListener {
-        override def beforeShown(event: LightweightWindowEvent): Unit = selection.addHighlighter()
-
-        override def onClosed(event: LightweightWindowEvent): Unit = {
-          highlighter.dropHighlight()
-          selection.removeHighlighter()
-        }
-      }
-    )
-
-    val popup = createPopup(chooserModel)
-    editor.showPopupInBestPositionFor(popup)
+    override def isValid: Boolean = toHighlight.isValid
   }
 
   def getShortText(expr: ScalaPsiElement): String = {

@@ -5,7 +5,7 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.project.Project
 import consulo.ui.ex.awt.{DialogWrapper, Messages}
 import com.intellij.java.language.psi.PsiClass
-import consulo.language.psi.{PsiDirectory, PsiElement, PsiPackage}
+import consulo.language.psi.{PsiDirectory, PsiElement}
 import consulo.language.editor.refactoring.move.MoveCallback
 import com.intellij.java.impl.refactoring.move.moveClassesOrPackages.{JavaMoveClassesOrPackagesHandler, MoveClassesOrPackagesDialog, MoveClassesOrPackagesImpl, MoveClassesOrPackagesProcessor, MoveClassesOrPackagesToNewDirectoryDialog}
 import consulo.language.editor.refactoring.util.{CommonRefactoringUtil, TextOccurrencesUtil}
@@ -45,28 +45,7 @@ final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesH
       case _ =>
     }
     ScalaFileImpl.performMoveRefactoring {
-      doMoveImpl(project, elements, targetContainer, callback)
-    }
-  }
-
-  // upstream: JavaMoveClassesOrPackagesHandler.doMove called the doMoveWithMoveClassesDialog and
-  // createMoveClassesOrPackagesToNewDirectoryDialog hooks, which Consulo's handler doesn't have.
-  // Directory/package moves are delegated to the Java handler, class moves use the Scala dialogs.
-  private def doMoveImpl(project: Project, elements: Array[PsiElement], targetContainer: PsiElement, callback: MoveCallback): Unit = {
-    if (elements.exists(e => e.isInstanceOf[PsiDirectory] || e.isInstanceOf[PsiPackage])) {
       super.doMove(project, elements, targetContainer, callback)
-      return
-    }
-    val adjustedElements = MoveClassesOrPackagesImpl.adjustForMove(project, elements, targetContainer)
-    if (adjustedElements == null) return
-
-    targetContainer match {
-      case targetDirectory: PsiDirectory
-        if CommonRefactoringUtil.checkReadOnlyStatusRecursively(project, ju.Arrays.asList(adjustedElements*), true) &&
-          !JavaMoveClassesOrPackagesHandler.packageHasMultipleDirectoriesInModule(project, targetDirectory) =>
-        createMoveClassesOrPackagesToNewDirectoryDialog(targetDirectory, adjustedElements, callback).show()
-      case _ =>
-        doMoveWithMoveClassesDialog(project, adjustedElements, targetContainer, callback)
     }
   }
 
@@ -80,7 +59,7 @@ final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesH
     elements.length == scalaElements.length && (super.canMove(elements, targetContainer): @nowarn("cat=deprecation"))
   }
 
-  private def doMoveWithMoveClassesDialog(project: Project,
+  protected override def doMoveWithMoveClassesDialog(project: Project,
                                                      adjustedElements: Array[PsiElement],
                                                      initialTargetElement: PsiElement,
                                                      moveCallback: MoveCallback): Unit = {
@@ -129,7 +108,7 @@ final class ScalaMoveClassesOrPackagesHandler extends JavaMoveClassesOrPackagesH
   }
 
   @NotNull
-  private def createMoveClassesOrPackagesToNewDirectoryDialog(@NotNull directory: PsiDirectory,
+  protected override def createMoveClassesOrPackagesToNewDirectoryDialog(@NotNull directory: PsiDirectory,
                                                                          elementsToMove: Array[PsiElement],
                                                                          moveCallback: MoveCallback): DialogWrapper = {
     new MoveClassesOrPackagesToNewDirectoryDialog(directory, elementsToMove, moveCallback) {

@@ -1,23 +1,17 @@
 package org.jetbrains.plugins.scala.lang.refactoring.extractMethod.duplicates
 
-import consulo.localize.LocalizeValue
-import consulo.language.editor.folding.CodeFoldingManager
-import consulo.language.editor.highlight.HighlightManager
-import consulo.find.FindManager
-import consulo.java.impl.refactoring.JavaRefactoringBundle
-import consulo.application.ApplicationManager
-import consulo.application.Application
-import consulo.codeEditor.EditorColors
-import consulo.codeEditor.markup.RangeHighlighter
-import consulo.codeEditor.{Editor, FoldRegion, LogicalPosition, ScrollType}
-import consulo.project.Project
-import consulo.ui.ex.awt.Messages
+import consulo.application.{Application, ApplicationManager}
+import consulo.codeEditor.Editor
 import consulo.document.util.TextRange
+import consulo.language.editor.refactoring.localize.RefactoringLocalize
+import consulo.language.editor.refactoring.util.DuplicatesReplacer
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiComment, PsiElement, PsiWhiteSpace}
-import consulo.language.editor.refactoring.RefactoringBundle
-import consulo.ui.ex.awt.ReplacePromptDialog
+import consulo.localize.LocalizeValue
+import consulo.logging.Logger
+import consulo.project.Project
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
+import consulo.ui.{MessageBoxes, UIAccess}
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
@@ -25,9 +19,13 @@ import org.jetbrains.plugins.scala.lang.psi.TypeAdjuster
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.refactoring.extractMethod.{ScalaExtractMethodSettings, ScalaExtractMethodUtils}
 
-import java.util
+import java.util.concurrent.CompletableFuture
+import java.util.function.{Consumer, Function => JFunction}
+import scala.jdk.CollectionConverters._
 
 object DuplicatesUtil {
+  private val LOG = Logger.getInstance(DuplicatesUtil.getClass)
+
   def isSignificant(e: PsiElement): Boolean = e match {
     case _: PsiWhiteSpace => false
     case _: PsiComment => false
@@ -67,102 +65,63 @@ object DuplicatesUtil {
     pattern.findDuplicates(settings.nextSibling.getParent)
   }
 
-  def previewDuplicate(project: Project, editor: Editor, duplicate: DuplicateMatch)(work: => Unit): Unit = {
-    val highlighter = new util.ArrayList[RangeHighlighter](1)
-    highlightDuplicate(project, editor, duplicate, highlighter)
-    val range = duplicate.textRange
-    val logicalPosition: LogicalPosition = editor.offsetToLogicalPosition(range.getStartOffset)
-    expandAllRegionsCoveringRange(project, editor, range)
-    editor.getScrollingModel.scrollTo(logicalPosition, ScrollType.MAKE_VISIBLE)
-
-    work
-
-    HighlightManager.getInstance(project).removeSegmentHighlighter(editor, highlighter.get(0))
-  }
-
-  private def invokeDuplicateProcessing(duplicates: Seq[DuplicateMatch], settings: ScalaExtractMethodSettings, typeAdjuster: TypeAdjuster)
-                                       (implicit project: Project, editor: Editor): Unit = {
-    var replaceAll = false
-    var cancelled = false
-    for ((d, idx) <- duplicates.zipWithIndex) {
-      if (!replaceAll) {
-        previewDuplicate(project, editor, d) {
-          val dialog = showPromptDialog(settings.methodName, idx + 1, duplicates.size, project)
-          dialog.getExitCode match {
-            case FindManager.PromptResult.ALL =>
-              replaceDuplicate(settings, d, typeAdjuster)
-              replaceAll = true
-            case FindManager.PromptResult.OK => replaceDuplicate(settings, d, typeAdjuster)
-            case FindManager.PromptResult.SKIP =>
-            case FindManager.PromptResult.CANCEL => cancelled = true
-          }
-        }
-
-        if (cancelled) return
-      }
-      else replaceDuplicate(settings, d, typeAdjuster)
-    }
-  }
-
-  private def replaceDuplicate(settings: ScalaExtractMethodSettings, d: DuplicateMatch, typeAdjuster: TypeAdjuster)
-                              (implicit project: Project): Unit =
-    inWriteCommandAction {
-      ScalaExtractMethodUtils.replaceWithMethodCall(settings, d, typeAdjuster)
-    }
-
-  private def showPromptDialog(methodName: String, idx: Int, size: Int, project: Project) = {
-    val title = JavaRefactoringBundle.message("process.methods.duplicates.title", Int.box(idx), Int.box(size), methodName)
-    val dialog: ReplacePromptDialog = new ReplacePromptDialog(false, LocalizeValue.of(title), project)
-    dialog.show()
-    dialog
-  }
-
+  /**
+   * Asks which of the duplicates to replace with a call of the extracted method and replaces them. The questions are
+   * asked asynchronously, so the call returns before they are answered: it has to be made outside of a write action
+   * and of a command.
+   */
   @RequiresEdt
   def processDuplicates(duplicates: Seq[DuplicateMatch], settings: ScalaExtractMethodSettings)
                        (implicit project: Project, editor: Editor): Unit = {
-    def showDuplicatesDialog(): Int = {
-      val message = RefactoringBundle.message("0.has.detected.1.code.fragments.in.this.file.that.can.be.replaced.with.a.call.to.extracted.method",
-        Application.get().getName.get(), Int.box(duplicates.size))
-      Messages.showYesNoDialog(project, message, ScalaBundle.message("process.duplicates"), Messages.getQuestionIcon)
+    val typeAdjuster = new TypeAdjuster()
+    val unitTestMode = ApplicationManager.getApplication.isUnitTestMode
+
+    val title: DuplicatesReplacer.PromptTitle = (index: Int, total: Int) =>
+      RefactoringLocalize.processMethodsDuplicatesTitle(Int.box(index), Int.box(total), settings.methodName)
+    val rangeGetter: JFunction[DuplicateMatch, TextRange] = (d: DuplicateMatch) =>
+      if (d.candidates.forall(_.isValid)) d.textRange else null
+    // the types are adjusted in the command of the replacement, so they are undone together with it
+    val replacer: Consumer[DuplicateMatch] = (d: DuplicateMatch) => {
+      ScalaExtractMethodUtils.replaceWithMethodCall(settings, d, typeAdjuster)
+      if (!unitTestMode) typeAdjuster.adjustTypes()
     }
 
-    val typeAdjuster = new TypeAdjuster()
+    // every duplicate is highlighted and asked about; nothing is asked in the unit test mode
+    def replaceDuplicates(): CompletableFuture[?] =
+      DuplicatesReplacer.replaceAsync[DuplicateMatch](
+        project,
+        editor,
+        duplicates.asJava,
+        title,
+        LocalizeValue.of(ScalaBundle.message("process.duplicates")),
+        rangeGetter,
+        replacer
+      )
 
-    if (ApplicationManager.getApplication.isUnitTestMode) {
-      duplicates.foreach(replaceDuplicate(settings, _, typeAdjuster))
+    if (unitTestMode) {
+      replaceDuplicates()
       return
     }
+
+    def replaceDuplicatesAndLog(): Unit =
+      replaceDuplicates().whenComplete((_, error) => if (error != null) LOG.error(error))
 
     if (duplicates.size == 1) {
-      val duplicate = duplicates.head
-      previewDuplicate(project, editor, duplicate) {
-        if (showDuplicatesDialog() == Messages.YES) replaceDuplicate(settings, duplicate, typeAdjuster)
-      }
+      // the only duplicate is shown with its own question at once
+      replaceDuplicatesAndLog()
       return
     }
 
-    if (showDuplicatesDialog() == Messages.YES) {
-      invokeDuplicateProcessing(duplicates, settings, typeAdjuster)
-    }
-
-    typeAdjuster.adjustTypes()
-  }
-
-  private def expandAllRegionsCoveringRange(project: Project, editor: Editor, textRange: TextRange): Unit = {
-    val foldRegions: Array[FoldRegion] = CodeFoldingManager.getInstance(project).getFoldRegionsAtOffset(editor, textRange.getStartOffset)
-    val anyCollapsed: Boolean = foldRegions.exists(!_.isExpanded)
-    if (anyCollapsed) {
-      editor.getFoldingModel.runBatchFoldingOperation(() => foldRegions.filterNot(_.isExpanded).foreach(_.setExpanded(true))
+    val message = RefactoringLocalize.zeroHasDetected1CodeFragmentsInThisFileThatCanBeReplacedWithACallToExtractedMethod(
+      Application.get().getName, Int.box(duplicates.size))
+    MessageBoxes.yesNo()
+      .title(LocalizeValue.of(ScalaBundle.message("process.duplicates")))
+      .text(message)
+      .showAsync(project)
+      .thenAcceptAsync(
+        (answer: java.lang.Boolean) => if (java.lang.Boolean.TRUE == answer) replaceDuplicatesAndLog(),
+        UIAccess.current()
       )
-    }
+      .whenComplete((_, error) => if (error != null) LOG.error(error))
   }
-
-  def highlightDuplicate(project: Project, editor: Editor, duplicate: DuplicateMatch, highlighters: util.Collection[RangeHighlighter]): Unit = {
-    val attributes = EditorColors.SEARCH_RESULT_ATTRIBUTES
-    val range = duplicate.textRange
-    HighlightManager.getInstance(project).addRangeHighlight(
-      editor, range.getStartOffset, range.getEndOffset, attributes, true, highlighters
-    )
-  }
-
 }

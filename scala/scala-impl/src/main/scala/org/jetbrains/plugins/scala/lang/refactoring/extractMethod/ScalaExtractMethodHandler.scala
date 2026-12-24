@@ -363,10 +363,11 @@ class ScalaExtractMethodHandler extends ScalaRefactoringActionHandler {
 
       CodeStyleManager.getInstance(project).reformat(method)
       editor.getSelectionModel.removeSelection()
+    }
 
-      if (settings.returnType.isEmpty && settings.typeParameters.isEmpty && duplicates.nonEmpty) {
-        DuplicatesUtil.processDuplicates(duplicates, settings)(using project, editor)
-      }
+    // the duplicates are asked about asynchronously, after the command of the extraction is over
+    if (settings.returnType.isEmpty && settings.typeParameters.isEmpty && duplicates.nonEmpty) {
+      DuplicatesUtil.processDuplicates(duplicates, settings)(using project, editor)
     }
   }
 }

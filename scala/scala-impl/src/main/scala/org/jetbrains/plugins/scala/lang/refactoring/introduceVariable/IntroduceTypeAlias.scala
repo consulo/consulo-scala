@@ -5,8 +5,9 @@ import consulo.language.editor.template.TemplateState
 import consulo.dataContext.DataContext
 import consulo.application.ApplicationManager
 import consulo.language.editor.refactoring.rename.inplace.InplaceRefactoring
-import consulo.codeEditor.Editor
+import consulo.codeEditor.{Editor, EditorPopupHelper}
 import consulo.project.Project
+import consulo.ui.ex.popup.{BaseListPopupStep, JBPopupFactory, PopupStep}
 import consulo.util.dataholder.Key
 import consulo.document.util.TextRange
 import consulo.language.psi.{PsiDirectory, PsiDocumentManager, PsiElement, PsiFile, SmartPsiElementPointer}
@@ -14,7 +15,7 @@ import consulo.language.editor.inject.EditorWindow
 import consulo.language.psi.util.PsiTreeUtil.{findElementOfClassAtRange, getChildOfType, getParentOfType}
 import org.jetbrains.annotations.{Nls, TestOnly}
 import org.jetbrains.plugins.scala.ScalaBundle
-import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, ValidSmartPointer, executeWriteActionCommand, inWriteAction}
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, ValidSmartPointer, executeWriteActionCommand, inWriteAction, invokeLaterInTransaction}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.types._
@@ -27,9 +28,11 @@ import org.jetbrains.plugins.scala.lang.refactoring.ScTypePresentationExt
 import org.jetbrains.plugins.scala.lang.refactoring.introduceVariable.OccurrenceData.ReplaceOptions
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
 import org.jetbrains.plugins.scala.lang.refactoring.util.{ScalaDirectoryService, ScalaRefactoringUtil}
+import org.jetbrains.plugins.scala.project.ProjectExt
 import org.jetbrains.plugins.scala.statistics.ScalaRefactoringUsagesCollector
 
 import java.util
+import scala.jdk.CollectionConverters._
 
 trait IntroduceTypeAlias {
   this: ScalaIntroduceVariableHandler =>
@@ -280,15 +283,25 @@ trait IntroduceTypeAlias {
   }
 
 
+  // nothing is highlighted on item selection, so it is a plain list popup
   private def showTypeAliasChooser[T](elements: Array[T], pass: T => Unit, @Nls title: String, elementName: T => String)
-                                     (implicit project: Project, editor: Editor): Unit =
-    showChooserGeneric(
-      elements.toSeq,
-      pass,
-      title,
-      elementName,
-      (_: T) => null // do not highlight on item selection
-    )
+                                     (implicit project: Project, editor: Editor): Unit = {
+    val step = new BaseListPopupStep[T](title, elements.toSeq.asJava) {
+      override def getTextFor(value: T): String = elementName(value)
+
+      override def onChosen(selectedValue: T, finalChoice: Boolean): PopupStep[?] = {
+        if (selectedValue != null) {
+          invokeLaterInTransaction(project.unloadAwareDisposable) {
+            pass(selectedValue)
+          }
+        }
+        PopupStep.FINAL_CHOICE
+      }
+    }
+    val popup = JBPopupFactory.getInstance.createListPopup(step)
+    popup.setRequestFocus(true)
+    EditorPopupHelper.getInstance.showPopupInBestPositionFor(editor, popup)
+  }
 
   private def createAndGetPackageObjectBody(suggestedDirectory: PsiDirectory,
                                             needCreateDirectory: Boolean,

@@ -4,6 +4,7 @@ package codeInsight.generation.ui
 import java.{util => ju}
 
 import consulo.language.editor.refactoring.classMember.AbstractMemberInfoModel
+import consulo.language.editor.refactoring.ui.MemberSelectionPanelBase
 import org.jetbrains.annotations.Nls
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.refactoring.ui._
@@ -12,7 +13,10 @@ import scala.jdk.CollectionConverters._
 
 class ScalaMemberSelectionPanel(@Nls title: String, infos: ju.List[ScalaMemberInfo])
                                (model: AbstractMemberInfoModel[ScNamedElement, ScalaMemberInfo])
-  extends ScalaMemberSelectionPanelBase[ScNamedElement, ScalaMemberInfo](title, infos, null) {
+  extends MemberSelectionPanelBase[ScNamedElement, ScalaMemberInfo, ScalaMemberSelectionTableBase[ScNamedElement, ScalaMemberInfo]](
+    title,
+    new ScalaMemberSelectionPanel.Table(infos, null)
+  ) {
 
   protected def this(title: String,
                      members: Seq[ScNamedElement],
@@ -20,9 +24,6 @@ class ScalaMemberSelectionPanel(@Nls title: String, infos: ju.List[ScalaMemberIn
     this(title, members.map(new ScalaMemberInfo(_)).asJava)(model)
 
   getTable.setMemberInfoModel(model)
-
-  override def createMemberSelectionTable(memberInfos: ju.List[ScalaMemberInfo], abstractColumnHeader: String): ScalaMemberSelectionTableBase[ScNamedElement, ScalaMemberInfo] =
-    new ScalaMemberSelectionPanel.Table(memberInfos, abstractColumnHeader)
 
   final def members: Iterable[ScNamedElement] =
     getTable.getSelectedMemberInfos.asScala.map(_.getMember)

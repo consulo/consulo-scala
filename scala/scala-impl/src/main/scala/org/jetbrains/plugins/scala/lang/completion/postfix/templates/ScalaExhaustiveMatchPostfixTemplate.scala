@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.lang.completion.postfix.templates
 
 import consulo.language.editor.template.TemplateManager
 import consulo.language.editor.postfixTemplate.PostfixTemplate
+import consulo.language.editor.refactoring.postfixTemplate.StringBasedPostfixTemplate
 import consulo.document.Document
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
@@ -25,7 +26,7 @@ final class ScalaExhaustiveMatchPostfixTemplate(
 ) extends PostfixTemplate(
   null,
   alias,
-  s"${ScalaStringBasedPostfixTemplate.EXPR} ${ScalaExhaustiveMatchPostfixTemplate.alias} ${ScalaExhaustiveMatchPostfixTemplate.exhaustiveAlias}",
+  s"${StringBasedPostfixTemplate.EXPR} ${ScalaExhaustiveMatchPostfixTemplate.alias} ${ScalaExhaustiveMatchPostfixTemplate.exhaustiveAlias}",
   null
 ) with DumbAware {
 

@@ -4,12 +4,9 @@ import consulo.annotation.component.ExtensionImpl
 
 import consulo.execution.RunManager
 import consulo.language.psi.PsiElement
-import consulo.language.editor.refactoring.event.{RefactoringElementListener, RefactoringElementListenerComposite, RefactoringElementListenerProvider, RefactoringListenerProvider}
-import consulo.logging.Logger
+import consulo.language.editor.refactoring.event.{RefactoringElementListener, RefactoringElementListenerComposite, RefactoringElementListenerProvider}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
 import org.jetbrains.plugins.scala.lang.psi.light.PsiClassWrapper
-
-import scala.util.control.NonFatal
 
 @ExtensionImpl
 class ScalaRunConfigurationRefactoringListenerProvider extends RefactoringElementListenerProvider {
@@ -39,28 +36,6 @@ class ScalaRunConfigurationRefactoringListenerProvider extends RefactoringElemen
   }
 
   // upstream: super.getListener of RunConfigurationRefactoringElementListenerProvider (internal in Consulo)
-  private def runConfigurationsListener(element: PsiElement): RefactoringElementListener = {
-    var composite: RefactoringElementListenerComposite = null
-    RunManager.getInstance(element.getProject).getAllConfigurations.foreach {
-      case provider: RefactoringListenerProvider =>
-        val listener =
-          try provider.getRefactoringElementListener(element)
-          catch {
-            case NonFatal(e) =>
-              ScalaRunConfigurationRefactoringListenerProvider.LOG.error(e)
-              null
-          }
-        if (listener != null) {
-          if (composite == null)
-            composite = new RefactoringElementListenerComposite
-          composite.addListener(listener)
-        }
-      case _ =>
-    }
-    composite
-  }
-}
-
-object ScalaRunConfigurationRefactoringListenerProvider {
-  private val LOG = Logger.getInstance(classOf[ScalaRunConfigurationRefactoringListenerProvider])
+  private def runConfigurationsListener(element: PsiElement): RefactoringElementListener =
+    RefactoringElementListenerComposite.fromProviders(RunManager.getInstance(element.getProject).getAllConfigurationsList, element)
 }
