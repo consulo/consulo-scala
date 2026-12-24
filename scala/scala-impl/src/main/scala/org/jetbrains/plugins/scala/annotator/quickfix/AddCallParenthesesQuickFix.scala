@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
 import consulo.localize.LocalizeValue
-import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.codeEditor.Editor
 import consulo.project.Project

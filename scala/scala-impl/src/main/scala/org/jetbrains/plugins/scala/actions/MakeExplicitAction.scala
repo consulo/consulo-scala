@@ -4,7 +4,7 @@ import consulo.navigation.NavigationRunner
 import consulo.annotation.component.ActionImpl
 
 import consulo.language.editor.PlatformDataKeys
-import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.ui.ex.action.{AnAction, AnActionEvent}
 import consulo.language.editor.CommonDataKeys
 import consulo.codeEditor.Editor

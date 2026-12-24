@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
-import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.template.Template
 import consulo.language.editor.template.event.TemplateEditingAdapter
 import consulo.codeEditor.Editor

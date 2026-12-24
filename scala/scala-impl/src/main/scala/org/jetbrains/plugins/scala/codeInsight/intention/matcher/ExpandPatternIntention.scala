@@ -6,7 +6,7 @@ import consulo.language.editor.intention.IntentionMetaData
 import consulo.localize.LocalizeValue
 import consulo.language.editor.FileModificationService
 import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewInfo
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.codeEditor.Editor
 import consulo.fileEditor.history.IdeDocumentHistory
 import consulo.project.Project

@@ -4,7 +4,7 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
-import org.jetbrains.plugins.scala.compat.codeInsight.intention.preview.IntentionPreviewUtils
+import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.language.psi.PsiElement
 import org.jetbrains.annotations.Nls

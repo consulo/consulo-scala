@@ -109,7 +109,6 @@ open module org.intellij.scala.bsp.impl {
     requires org.intellij.scala.tasty.reader;
     requires org.intellij.scala.decompiler;
     requires org.intellij.scala.api;
-    requires org.intellij.scala.intellij.compat;
     requires org.intellij.scala.compiler.settings.definition;
     requires org.intellij.scala.compiler.shared;
     requires consulo.build.ui.api;

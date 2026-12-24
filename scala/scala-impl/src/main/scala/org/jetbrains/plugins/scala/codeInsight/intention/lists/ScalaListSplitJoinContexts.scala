@@ -1,10 +1,16 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.lists
 
+import consulo.annotation.component.ExtensionImpl
 import consulo.document.util.TextRange
+import consulo.language.Language
 import consulo.language.codeStyle.{CodeStyle, CommonCodeStyleSettings}
+import consulo.language.editor.action.list.{CommaListSplitJoinContext, JoinOrSplit, ListWithElements}
 import consulo.language.psi.PsiElement
 import consulo.language.psi.util.PsiTreeUtil
+import consulo.localize.LocalizeValue
+import consulo.util.lang.Pair
 import org.jetbrains.plugins.scala.ScalaBundle
+import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.extensions.Parent
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScConstructorInvocation
@@ -13,32 +19,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScArgumentExprList, ScBloc
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameterClause, ScTypeParamClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 
-import scala.collection.mutable
-
-// upstream: registered as "listSplitJoinContext" extensions for the Scala language
-object ScalaListSplitJoinContexts {
-  val All: Seq[ListSplitJoinContext] = Seq(
-    new ScalaSplitJoinArgumentsContext,
-    new ScalaSplitJoinParametersContext,
-    new ScalaSplitJoinTupleTypesContext,
-    new ScalaSplitJoinTuplesContext,
-    new ScalaSplitJoinTypeArgumentsContext,
-    new ScalaSplitJoinTypeParametersContext
-  )
-
-  def find(element: PsiElement, joinOrSplit: JoinOrSplit): Option[(ListSplitJoinContext, ListWithElements)] =
-    All.iterator.flatMap { context =>
-      Option(context.extractData(element)).filter { data =>
-        joinOrSplit match {
-          case JoinOrSplit.Split => context.isSplitAvailable(data)
-          case JoinOrSplit.Join => context.isJoinAvailable(data)
-        }
-      }.map(context -> _)
-    }.nextOption()
-}
+import java.util
+import scala.jdk.CollectionConverters.SeqHasAsJava
 
 sealed abstract class AbstractScalaSplitJoinContext extends CommaListSplitJoinContext {
   protected def kind: String
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
   protected def getCommonSettings(element: PsiElement): CommonCodeStyleSettings =
     CodeStyle.getLanguageSettings(element.getContainingFile)
@@ -47,21 +34,22 @@ sealed abstract class AbstractScalaSplitJoinContext extends CommaListSplitJoinCo
     ScalaCodeStyleSettings.getInstance(element.getProject)
 
   override def needHeadBreak(data: ListWithElements, firstElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split
+    mode == JoinOrSplit.SPLIT
 
   override def needTailBreak(data: ListWithElements, lastElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split
+    mode == JoinOrSplit.SPLIT
 
-  override final def getJoinText(data: ListWithElements): String =
-    ScalaBundle.message("intention.family.put.on.one.line", kind)
+  override final def getJoinText(data: ListWithElements): LocalizeValue =
+    LocalizeValue.of(ScalaBundle.message("intention.family.put.on.one.line", kind))
 
-  override final def getSplitText(data: ListWithElements): String =
-    ScalaBundle.message("intention.family.put.on.separate.lines", kind)
+  override final def getSplitText(data: ListWithElements): LocalizeValue =
+    LocalizeValue.of(ScalaBundle.message("intention.family.put.on.separate.lines", kind))
 
   protected def getParentOfTypeWithinBlock[T <: PsiElement](element: PsiElement, clazz: Class[T]): T =
     PsiTreeUtil.getParentOfType(element, clazz, false, classOf[ScBlock], classOf[ScExtendsBlock])
 }
 
+@ExtensionImpl
 final class ScalaSplitJoinArgumentsContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "arguments"
 
@@ -69,44 +57,46 @@ final class ScalaSplitJoinArgumentsContext extends AbstractScalaSplitJoinContext
     val list = getParentOfTypeWithinBlock(element, classOf[ScArgumentExprList])
     list match {
       case Parent(_: ScMethodCall | _: ScConstructorInvocation) =>
-        new ListWithElements(list, list.exprs)
+        new ListWithElements(list, list.exprs.asJava)
       case _ => null
     }
   }
 
   override def needHeadBreak(data: ListWithElements, firstElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split &&
+    mode == JoinOrSplit.SPLIT &&
       getScalaSettings(firstElement).CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN != ScalaCodeStyleSettings.NO_NEW_LINE
 
   override def needTailBreak(data: ListWithElements, lastElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split && getCommonSettings(lastElement).CALL_PARAMETERS_RPAREN_ON_NEXT_LINE
+    mode == JoinOrSplit.SPLIT && getCommonSettings(lastElement).CALL_PARAMETERS_RPAREN_ON_NEXT_LINE
 }
 
+@ExtensionImpl(order = "after ScalaSplitJoinArgumentsContext")
 final class ScalaSplitJoinParametersContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "parameters"
 
   override def extractData(element: PsiElement): ListWithElements = {
     val clause = getParentOfTypeWithinBlock(element, classOf[ScParameterClause])
     if (clause != null)
-      new ListWithElements(clause, clause.parameters)
+      new ListWithElements(clause, clause.parameters.asJava)
     else
       null
   }
 
   override def needHeadBreak(data: ListWithElements, firstElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split && getCommonSettings(firstElement).METHOD_PARAMETERS_LPAREN_ON_NEXT_LINE
+    mode == JoinOrSplit.SPLIT && getCommonSettings(firstElement).METHOD_PARAMETERS_LPAREN_ON_NEXT_LINE
 
   override def needTailBreak(data: ListWithElements, lastElement: PsiElement, mode: JoinOrSplit): Boolean =
-    mode == JoinOrSplit.Split && getCommonSettings(lastElement).METHOD_PARAMETERS_RPAREN_ON_NEXT_LINE
+    mode == JoinOrSplit.SPLIT && getCommonSettings(lastElement).METHOD_PARAMETERS_RPAREN_ON_NEXT_LINE
 }
 
+@ExtensionImpl(order = "after ScalaSplitJoinParametersContext")
 final class ScalaSplitJoinTupleTypesContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "tuple type elements"
 
   override def extractData(element: PsiElement): ListWithElements = {
     val tupleType = getParentOfTypeWithinBlock(element, classOf[ScTupleTypeElement])
     if (tupleType != null)
-      new ListWithElements(tupleType, tupleType.components)
+      new ListWithElements(tupleType, tupleType.components.asJava)
     else
       null
   }
@@ -116,9 +106,9 @@ final class ScalaSplitJoinTupleTypesContext extends AbstractScalaSplitJoinContex
    * and firstElement.prevSibling is null.
    */
   override protected def addHeadReplacementsForJoining(data: ListWithElements,
-                                                       replacements: mutable.Buffer[(TextRange, String)],
+                                                       replacements: util.List[Pair[TextRange, String]],
                                                        firstElement: PsiElement): Unit =
-    data.list match {
+    data.getList match {
       case tupleType: ScTupleTypeElement =>
         super.addHeadReplacementsForJoining(data, replacements, tupleType.typeList)
       case _ =>
@@ -129,46 +119,49 @@ final class ScalaSplitJoinTupleTypesContext extends AbstractScalaSplitJoinContex
    * and lastElement.nextSibling is null.
    */
   override protected def addTailReplacementsForJoining(data: ListWithElements,
-                                                       replacements: mutable.Buffer[(TextRange, String)],
+                                                       replacements: util.List[Pair[TextRange, String]],
                                                        lastElement: PsiElement): Unit =
-    data.list match {
+    data.getList match {
       case tupleType: ScTupleTypeElement =>
         super.addTailReplacementsForJoining(data, replacements, tupleType.typeList)
       case _ =>
     }
 }
 
+@ExtensionImpl(order = "after ScalaSplitJoinTupleTypesContext")
 final class ScalaSplitJoinTuplesContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "tuple elements"
 
   override def extractData(element: PsiElement): ListWithElements = {
     val tuple = getParentOfTypeWithinBlock(element, classOf[ScTuple])
     if (tuple != null)
-      new ListWithElements(tuple, tuple.exprs)
+      new ListWithElements(tuple, tuple.exprs.asJava)
     else
       null
   }
 }
 
+@ExtensionImpl(order = "after ScalaSplitJoinTuplesContext")
 final class ScalaSplitJoinTypeArgumentsContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "type arguments"
 
   override def extractData(element: PsiElement): ListWithElements = {
     val list = getParentOfTypeWithinBlock(element, classOf[ScTypeArgs])
     if (list != null)
-      new ListWithElements(list, list.typeArguments)
+      new ListWithElements(list, list.typeArguments.asJava)
     else
       null
   }
 }
 
+@ExtensionImpl(order = "after ScalaSplitJoinTypeArgumentsContext")
 final class ScalaSplitJoinTypeParametersContext extends AbstractScalaSplitJoinContext {
   override val kind: String = "type parameters"
 
   override def extractData(element: PsiElement): ListWithElements = {
     val clause = getParentOfTypeWithinBlock(element, classOf[ScTypeParamClause])
     if (clause != null)
-      new ListWithElements(clause, clause.typeParameters)
+      new ListWithElements(clause, clause.typeParameters.asJava)
     else
       null
   }
