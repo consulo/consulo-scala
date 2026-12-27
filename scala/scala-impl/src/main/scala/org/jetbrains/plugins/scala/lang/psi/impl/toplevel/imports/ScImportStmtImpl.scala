@@ -14,6 +14,7 @@ import consulo.language.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.JavaArrayFactoryUtil
 import org.jetbrains.plugins.scala.caches.ScalaShortNamesCacheManager
 import org.jetbrains.plugins.scala.extensions._
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
@@ -293,12 +294,12 @@ object ScImportOrExportImpl {
         case (pack: PsiPackage, completionProcessor: CompletionProcessor) if completionProcessor.includePrefixImports =>
           val settings: ScalaCodeStyleSettings = ScalaCodeStyleSettings.getInstance(project)
           val prefixImports = settings.getImportsWithPrefix.filter(s =>
-            !s.startsWith(ScalaCodeStyleSettings.EXCLUDE_PREFIX) &&
+            !s.startsWith(ScalaCodeStyle.EXCLUDE_PREFIX) &&
               s.substring(0, s.lastIndexOf(".")) == pack.getQualifiedName
           )
           val excludeImports = settings.getImportsWithPrefix.filter(s =>
-            s.startsWith(ScalaCodeStyleSettings.EXCLUDE_PREFIX) &&
-              s.substring(ScalaCodeStyleSettings.EXCLUDE_PREFIX.length, s.lastIndexOf(".")) == pack.getQualifiedName
+            s.startsWith(ScalaCodeStyle.EXCLUDE_PREFIX) &&
+              s.substring(ScalaCodeStyle.EXCLUDE_PREFIX.length, s.lastIndexOf(".")) == pack.getQualifiedName
           )
           val names = new mutable.HashSet[String]()
           for (prefixImport <- prefixImports) {

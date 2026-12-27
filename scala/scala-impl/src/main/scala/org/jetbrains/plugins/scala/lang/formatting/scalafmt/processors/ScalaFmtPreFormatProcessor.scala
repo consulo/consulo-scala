@@ -118,7 +118,7 @@ class ScalaFmtPreFormatProcessor extends PreFormatProcessor {
 
   /** @return false if the range should be formatted with the IntelliJ formatter instead */
   private def isFormattedWithScalafmt(psiFile: ScalaFile, range: TextRange): Boolean = {
-    val useScalafmt = CodeStyle.getCustomSettings(psiFile, classOf[ScalaCodeStyleSettings]).USE_SCALAFMT_FORMATTER
+    val useScalafmt = ScalaCodeStyleSettings.of(CodeStyle.getSettings(psiFile)).USE_SCALAFMT_FORMATTER
     val isSubrangeFormatting = range != psiFile.getTextRange
     val useIntellijFormatter = isSubrangeFormatting && getScalaSettings(psiFile).SCALAFMT_USE_INTELLIJ_FORMATTER_FOR_RANGE_FORMAT && !isScalaFmtRangeFormattingForced
     useScalafmt && !useIntellijFormatter

@@ -33,7 +33,7 @@ import org.jetbrains.plugins.scala.editor.typedHandler.ScalaTypedHandler
 import org.jetbrains.plugins.scala.extensions.*
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.processors.ScalaFmtPreFormatProcessor
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings.*
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle.{ALL_OTHER_IMPORTS, BASE_PACKAGE_IMPORTS, BLANK_LINE}
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScConstructorInvocation, ScReference, ScStableCodeReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScFor, ScMethodCall}
@@ -206,7 +206,7 @@ class ScalaImportOptimizer(isOnTheFly: Boolean) extends ImportOptimizer {
         }
         documentManager.commitDocument(document)
 
-        if (CodeStyle.getCustomSettings(file, classOf[ScalaCodeStyleSettings]).USE_SCALAFMT_FORMATTER) {
+        if (ScalaCodeStyleSettings.of(CodeStyle.getSettings(file)).USE_SCALAFMT_FORMATTER) {
           val codeStyleManager = CodeStyleManager.getInstance(project)
 
           // We can force scalafmt formatting for imports ranges relatively safely because imports do not contain

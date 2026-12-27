@@ -6,6 +6,7 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.editor.template.{Expression, ExpressionContext, Result, TextResult}
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScTypeElement}
 
@@ -16,7 +17,7 @@ final class ScalaImplicitClassNameMacro extends ScalaMacro {
 
   override def getPresentableName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("macro.implicit.value.class.name"))
 
-  import ScalaCodeStyleSettings.{DEFAULT_IMPLICIT_VALUE_CLASS_SUFFIX => DefaultSuffix}
+  import ScalaCodeStyle.{DEFAULT_IMPLICIT_VALUE_CLASS_SUFFIX => DefaultSuffix}
 
   override def calculateResult(params: Array[Expression], context: ExpressionContext): Result = {
     val targetTypeName = params match {

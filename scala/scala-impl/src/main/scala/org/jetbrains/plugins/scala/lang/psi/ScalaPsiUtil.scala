@@ -443,7 +443,7 @@ object ScalaPsiUtil {
   }
 
   def getSettings(project: Project): ScalaCodeStyleSettings = {
-    CodeStyle.getSettings(project).getCustomSettings(classOf[ScalaCodeStyleSettings])
+    ScalaCodeStyleSettings.of(CodeStyle.getSettings(project))
   }
 
   def getElementsRange(start: PsiElement, end: PsiElement): Seq[PsiElement] = {

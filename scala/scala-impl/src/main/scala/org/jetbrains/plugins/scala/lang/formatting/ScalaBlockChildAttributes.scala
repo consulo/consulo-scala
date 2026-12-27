@@ -11,6 +11,7 @@ import org.jetbrains.plugins.scala.lang.formatting.ScalaBlock.isConstructorArgOr
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicConfigService
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtNotifications.FmtVerbosity
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.dynamic.ScalafmtIndents
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
@@ -42,7 +43,7 @@ import java.util
 private object ScalaBlockChildAttributes {
 
   def getChildAttributes(block: ScalaBlock, newChildIndex: Int): ChildAttributes = {
-    val scalaSettings = block.settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(block.settings)
 
     if (scalaSettings.USE_SCALAFMT_FORMATTER)
       getChildAttributesScalafmtInner(block, newChildIndex)
@@ -219,7 +220,7 @@ private object ScalaBlockChildAttributes {
       case (_: ScTemplateParents) & Parent((_: ScExtendsBlock) & Parent(_: ScGivenDefinition)) if block.lastNode.getElementType == ScalaTokenTypes.kWITH =>
         new ChildAttributes(Indent.getNormalIndent, null)
       case ElementType(ScalaTokenTypes.kEXTENDS) =>
-        if (scalaSettings.ALIGN_EXTENDS_WITH == ScalaCodeStyleSettings.ALIGN_TO_EXTENDS)
+        if (scalaSettings.ALIGN_EXTENDS_WITH == ScalaCodeStyle.ALIGN_TO_EXTENDS)
           new ChildAttributes(Indent.getNoneIndent, null)
         else
           new ChildAttributes(Indent.getNormalIndent, null)

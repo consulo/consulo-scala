@@ -15,6 +15,7 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.TokenSets
 import org.jetbrains.plugins.scala.lang.formatting.ScalaBlock
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes, ScalaTokenTypesEx, ScalaXmlTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.{ScCodeBlockElementType, ScalaElementType}
@@ -120,7 +121,7 @@ object ScalaSpacingProcessor extends ScalaTokenTypes {
       node != null && node.getElementType == ScalaTokenTypes.tLINE_COMMENT
     }
 
-    val scalaSettings = right.settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(right.settings)
 
     getSpacingImpl(left, right, leftIsLineComment, settings, scalaSettings)
   }
@@ -585,8 +586,8 @@ object ScalaSpacingProcessor extends ScalaTokenTypes {
 
     if (leftElementType == tLPARENTHESIS && leftPsiParent.is[ScArgumentExprList, ScPatternArgumentList]) {
       val newLineAfterLParen =
-        scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN == ScalaCodeStyleSettings.NEW_LINE_ALWAYS ||
-          scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN == ScalaCodeStyleSettings.NEW_LINE_FOR_MULTIPLE_ARGUMENTS &&
+        scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN == ScalaCodeStyle.NEW_LINE_ALWAYS ||
+          scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN == ScalaCodeStyle.NEW_LINE_FOR_MULTIPLE_ARGUMENTS &&
             leftPsiParent.asInstanceOf[ScArguments].getArgsCount > 1
       return if (newLineAfterLParen) {
         if (settings.SPACE_WITHIN_METHOD_CALL_PARENTHESES && rightElementType != tRPARENTHESIS ||

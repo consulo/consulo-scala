@@ -101,7 +101,7 @@ final class ScalafmtReformatOnFileSaveTask extends AnActionListener {
 
   private def isScalafmtSaveOnfileEnabled(project: Project): Boolean = {
     val scalaSettings = ScalaCodeStyleSettings.getInstance(project)
-    scalaSettings.SCALAFMT_REFORMAT_ON_FILES_SAVE && scalaSettings.USE_SCALAFMT_FORMATTER()
+    scalaSettings.SCALAFMT_REFORMAT_ON_FILES_SAVE && scalaSettings.USE_SCALAFMT_FORMATTER
   }
 
   private def isInProjectSources(psiFile: PsiFile, vFile: VirtualFile)(implicit project: Project): Boolean = {

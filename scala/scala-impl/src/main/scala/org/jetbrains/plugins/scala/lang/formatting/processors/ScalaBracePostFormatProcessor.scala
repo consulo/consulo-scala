@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettin
 @ExtensionImpl
 class ScalaBracePostFormatProcessor extends PostFormatProcessor with ScalaIntellijFormatterLike {
   override def processText(source: PsiFile, rangeToReformat: TextRange, settings: CodeStyleSettings): TextRange = {
-    val scalaSettings = settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(settings)
     if (needToProcess(source, rangeToReformat, scalaSettings)) {
       new ScalaBraceEnforcer(settings, scalaSettings).processText(source, rangeToReformat)
     } else {
@@ -20,7 +20,7 @@ class ScalaBracePostFormatProcessor extends PostFormatProcessor with ScalaIntell
   }
 
   override def processElement(source: PsiElement, settings: CodeStyleSettings): PsiElement = {
-    val scalaSettings = settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(settings)
     if (needToProcess(source, source.getTextRange, scalaSettings)) {
       new ScalaBraceEnforcer(settings, scalaSettings).process(source)
     } else {

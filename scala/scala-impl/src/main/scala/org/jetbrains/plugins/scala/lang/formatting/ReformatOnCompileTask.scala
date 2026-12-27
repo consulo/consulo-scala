@@ -41,7 +41,7 @@ final class ReformatOnCompileTask extends ScalaCompileTask with BeforeCompileTas
   override protected def log: Logger = ReformatOnCompileTask.Log
 
   private def codeStyleSettings(project: Project): ScalaCodeStyleSettings =
-    CodeStyle.getSettings(project).getCustomSettings(classOf[ScalaCodeStyleSettings])
+    ScalaCodeStyleSettings.of(CodeStyle.getSettings(project))
 
   private def reformatScopeFiles(project: Project, compileScope: CompileScope, scalaSettings: ScalaCodeStyleSettings): Unit = for {
     path <- compileScope.getFiles(ScalaFileType.INSTANCE).asScala
@@ -58,7 +58,7 @@ final class ReformatOnCompileTask extends ScalaCompileTask with BeforeCompileTas
   }
 
   private def shouldFormatFile(file: PsiFile, scalaSettings: ScalaCodeStyleSettings): Boolean = {
-    if (scalaSettings.USE_SCALAFMT_FORMATTER()) {
+    if (scalaSettings.USE_SCALAFMT_FORMATTER) {
       ScalafmtDynamicConfigService.isIncludedInProject(file)
     } else {
       true

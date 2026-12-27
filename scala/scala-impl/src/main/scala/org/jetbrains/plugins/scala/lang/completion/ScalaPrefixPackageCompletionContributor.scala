@@ -12,6 +12,7 @@ import consulo.language.psi.{PsiElement, PsiPackage}
 import consulo.language.util.ProcessingContext
 import org.jetbrains.plugins.scala.extensions.{PsiNamedElementExt, ResolvesTo, inReadAction}
 import org.jetbrains.plugins.scala.lang.completion.ScalaCompletionUtil._
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
@@ -75,7 +76,7 @@ object ScalaPrefixPackageCompletionContributor {
     ScalaCodeStyleSettings
       .getInstance(project)
       .getImportsWithPrefix
-      .filterNot(_.startsWith(ScalaCodeStyleSettings.EXCLUDE_PREFIX))
+      .filterNot(_.startsWith(ScalaCodeStyle.EXCLUDE_PREFIX))
       .toSeq
       .map(_.split('.').dropRight(1).mkString("."))
       .filterNot(_.isEmpty)

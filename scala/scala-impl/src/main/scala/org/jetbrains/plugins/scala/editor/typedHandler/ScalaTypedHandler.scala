@@ -169,7 +169,7 @@ final class ScalaTypedHandler extends TypedHandlerDelegate
 
     implicit val f: PsiFile = file
     implicit val settings: CodeStyleSettings = CodeStyle.getSettings(project)
-    val scalaSettings = settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(settings)
     lazy val smartKeySettings = ScalaApplicationSettings.getInstance
 
     def moveCaret(): Unit = {

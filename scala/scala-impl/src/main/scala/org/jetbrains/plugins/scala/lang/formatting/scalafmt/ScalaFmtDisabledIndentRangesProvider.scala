@@ -16,7 +16,7 @@ class ScalaFmtDisabledIndentRangesProvider extends DisabledIndentRangesProvider 
     val project = element.getProject
     //Do not try to fix indents after formatting - ScalaFmtPreformatProcessor delegates all the work to scalafmt
     import scala.jdk.CollectionConverters._
-    if (ScalaCodeStyleSettings.getInstance(project).USE_SCALAFMT_FORMATTER()) Seq(element.getTextRange).asJava
+    if (ScalaCodeStyleSettings.getInstance(project).USE_SCALAFMT_FORMATTER) Seq(element.getTextRange).asJava
     else Seq().asJava
   }
 }

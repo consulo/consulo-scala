@@ -78,7 +78,7 @@ class ScalaBlock(
    *
    * TODO: can't we reuse single instance for the whole file instead of for the each block?
    */
-  private[formatting] val DefaultScalaCodeStyleSettings = new ScalaCodeStyleSettings(settings)
+  private[formatting] val DefaultScalaCodeStyleSettings = ScalaCodeStyleSettings.of(CodeStyleSettings.getDefaults)
 
   override def getSpacing(child1: Block, child2: Block): Spacing = {
     val spacing = ScalaSpacingProcessor.getSpacing(child1.asInstanceOf[ScalaBlock], child2.asInstanceOf[ScalaBlock])

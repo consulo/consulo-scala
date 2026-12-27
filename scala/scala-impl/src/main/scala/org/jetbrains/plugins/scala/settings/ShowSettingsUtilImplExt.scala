@@ -15,11 +15,10 @@ object ShowSettingsUtilImplExt {
   def showSettingsDialog(@Nullable project: Project, configurableClass: Class[? <: Configurable], filter: String): Unit =
     ShowSettingsUtil.getInstance.showAndSelect(getProject(project), configurableClass)
 
-  // upstream: selects the configurable of ScalaLanguageCodeStyleSettingsProvider
   def showScalaCodeStyleSettingsDialog(@Nullable project: Project, filter: String): Unit =
     ShowSettingsUtil.getInstance.showSettingsDialog(getProject(project), CodeStyleConfigurableId, filter)
 
-  private val CodeStyleConfigurableId = "preferences.sourceCode"
+  private val CodeStyleConfigurableId = "preferences.sourceCode.Scala"
 
   private def getProject(project: Project): Project =
     if (project != null) project

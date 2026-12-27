@@ -24,6 +24,7 @@ module org.intellij.scala.api {
 
     requires jakarta.inject;
 
+    exports consulo.scala.localize;
     exports org.jetbrains.plugins.scala.api;
     exports org.jetbrains.plugins.scala.api.extensions.implementation.iterator;
     exports org.jetbrains.plugins.scala.api.lang.psi;

@@ -5,7 +5,7 @@ import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.codeInsight.intention.types.AddOrRemoveStrategy
 import org.jetbrains.plugins.scala.extensions.{PsiElementExt, invokeLater}
-import org.jetbrains.plugins.scala.lang.formatting.settings.TypeAnnotationsPanelBase.TAB_TITLE
+import consulo.scala.localize.ScalaCodeStyleLocalize
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
@@ -74,7 +74,7 @@ object TypeAnnotationUtil {
     invokeLater {
       if (requestCountsToShow > 0) { // show window only for the first request
         requestCountsToShow = 0
-        ShowSettingsUtil.getInstance.showSettingsDialog(project, "preferences.sourceCode.Scala", TAB_TITLE)
+        ShowSettingsUtil.getInstance.showSettingsDialog(project, "preferences.sourceCode.Scala", ScalaCodeStyleLocalize.pageTypeAnnotations().get())
       }
     }
   }

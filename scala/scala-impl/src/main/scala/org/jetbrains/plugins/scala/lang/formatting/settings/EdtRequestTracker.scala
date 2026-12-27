@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicLong
  * checking validity so invalidation can take effect while a completion waits in the queue.
  * Invalidation prevents applying a result; the underlying asynchronous work can continue.
  *
- * For a concrete use case, see [[ScalaFmtSettingsPanel]]: its `resolutionSession` field
+ * For a concrete use case, see [[ScalafmtConfigField]]: its `session` field
  * documents a stale-result scenario.
  */
 private[settings] final class EdtRequestTracker {

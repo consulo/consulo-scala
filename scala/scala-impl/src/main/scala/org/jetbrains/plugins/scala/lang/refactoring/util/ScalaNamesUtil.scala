@@ -4,7 +4,7 @@ import consulo.util.lang.StringUtil.isEmpty
 import consulo.language.psi.{PsiElement, PsiNamedElement, PsiPackage}
 import com.intellij.java.language.psi.{PsiMember, PsiModifier}
 import org.jetbrains.plugins.scala.extensions._
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings.EXCLUDE_PREFIX
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle.EXCLUDE_PREFIX
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator._
 

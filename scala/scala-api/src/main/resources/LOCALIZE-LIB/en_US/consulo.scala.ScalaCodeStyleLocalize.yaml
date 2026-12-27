@@ -1,0 +1,386 @@
+action.add.blank.line:
+    text: Add Blank Line
+extends.align.first.token:
+    text: On first token
+extends.align.none:
+    text: Do not align
+extends.align.to.extends:
+    text: Align to 'extends'
+formatter.built.in:
+    text: Built-in
+formatter.scalafmt:
+    text: Scalafmt
+import.syntax.scala2:
+    text: Scala 2 (=>, _)
+import.syntax.scala3:
+    text: Scala 3 (as, *)
+imports.all.other:
+    text: '<all other imports>'
+imports.base.package:
+    text: '<base package imports>'
+imports.blank.line:
+    text: '<blank line>'
+label.package:
+    text: 'Package:'
+label.pattern:
+    text: 'Pattern:'
+new.line.always:
+    text: New line always
+new.line.for.multiple.arguments:
+    text: New line for multiple arguments
+new.line.none:
+    text: No new line
+option.add.full.qualified.imports:
+    text: Add fully qualified imports
+option.add.import.most.close.to.reference:
+    text: Add import statement in closest block
+option.add.imports.relative.to.base.package:
+    text: Except for base package
+option.align.composite.pattern:
+    text: Align multiline pattern alternatives
+option.align.extends.with:
+    text: Align when multiline
+option.align.if.else:
+    text: Align if-else statements
+option.align.in.columns.case.branch:
+    text: Align in columns 'case' branches
+option.align.parameter.types.in.multiline.declarations:
+    text: Align parameter types
+option.align.tuple.elements:
+    text: Align tuple elements
+option.alternate.continuation.indent.for.params:
+    text: Alternate indentation
+option.always.used.imports:
+    text: Imports always marked as used
+option.blank.lines.around.class.in.inner.scopes:
+    text: Around class in inner scopes
+option.blank.lines.around.field.in.inner.scopes:
+    text: Around field in inner scopes
+option.blank.lines.around.method.in.inner.scopes:
+    text: Around method in inner scopes
+option.call.parameters.new.line.after.lparen:
+    text: New line after '('
+option.case.clause.brace.force:
+    text: Force 'case' branch braces
+option.class.count.to.use.import.on.demand:
+    text: Class count to use import with '_'
+option.closure.brace.force:
+    text: Force braces
+option.collect.imports.together:
+    text: Merge imports with the same prefix into one statement
+option.do.not.align.block.expr.params:
+    text: Do not align block parameters
+option.do.not.change.local.imports.on.optimize:
+    text: Do not change path during optimize imports for local imports
+option.do.not.indent.case.clause.body:
+    text: Do not indent case clause body
+option.do.not.indent.tuples.close.brace:
+    text: Do not indent closing parenthesis
+option.enable.scaladoc.formatting:
+    text: Enable scaladoc formatting
+option.enforce.functional.syntax.for.unit:
+    text: Enforce functional syntax for methods with Unit return type
+option.extends.keyword:
+    text: Extends keyword
+option.finally.brace.force:
+    text: Force 'finally' braces
+option.force.scala2.import.syntax.in.source3:
+    text: Import syntax when using -Xsource:3
+option.force.yield.braces:
+    text: Force yield braces
+option.formatter:
+    text: Formatter
+option.implicit.value.class.prefix:
+    text: Prefix
+option.implicit.value.class.suffix:
+    text: Suffix
+option.import.layout:
+    text: Import layout
+option.import.shortest.path.for.ambiguous.references:
+    text: Use the shortest path, when trying to import reference with already imported name
+option.imports.with.prefix:
+    text: Classes to use only with prefix
+option.indent.braced.function.args:
+    text: Indent braced arguments
+option.indent.fewer.braces.in.method.call.chains:
+    text: Indent colon arguments (Scala 3)
+option.indent.first.parameter:
+    text: Indent first parameter if on new line
+option.indent.first.parameter.clause:
+    text: Indent first clause if on new line
+option.indent.type.arguments:
+    text: Indent
+option.indent.type.parameters:
+    text: Indent
+option.indent.yield.after.one.line.enumerators:
+    text: Indent yield after one-line 'for'
+option.keep.comments.on.same.line:
+    text: Keep one-line comments on same line
+option.keep.one.line.lambdas.in.arg.list:
+    text: Simple one-line lambdas in arg list
+option.keep.xml.formatting:
+    text: Keep XML formatting
+option.method.brace.force:
+    text: Force braces
+option.multiline.string.align.dangling.closing.quotes:
+    text: Align dangling closing quotes
+option.multiline.string.closing.quotes.on.new.line:
+    text: Place closing quotes on a new line on enter press
+option.multiline.string.insert.margin.on.enter:
+    text: Insert margin char for new lines on enter press
+option.multiline.string.margin.char:
+    text: Margin char
+option.multiline.string.margin.indent:
+    text: Margin char indent
+option.multiline.string.opening.quotes.on.new.line:
+    text: Place opening quotes on new line
+option.multiline.string.process.margin.on.copy.paste:
+    text: Strip/Insert margin on copy/paste
+option.newline.after.annotations:
+    text: Newline after annotations
+option.not.continuation.indent.for.params:
+    text: Use normal indent for parameters
+option.place.closure.parameters.on.new.line:
+    text: Parameters on new line
+option.place.self.type.on.new.line:
+    text: Place self type on new line
+option.preserve.space.after.method.declaration.name:
+    text: Preserve space before method parentheses
+option.reformat.on.compile:
+    text: Reformat on compile
+option.replace.case.arrow.with.unicode.char:
+    text: Replace '=>' with unicode symbol
+option.replace.for.generator.arrow.with.unicode.char:
+    text: Replace '<-' in "for" generator with unicode symbol
+option.replace.lambda.with.greek.letter:
+    text: 'Kind Projector: Replace ''Lambda'' with unicode symbol'
+option.replace.map.arrow.with.unicode.char:
+    text: Replace '->' with unicode symbol
+option.scalafmt.config.path:
+    text: Configuration
+option.scalafmt.fallback.to.default.settings:
+    text: Fall back to the default settings
+option.scalafmt.reformat.on.files.save:
+    text: Reformat on save
+option.scalafmt.show.invalid.code.warnings:
+    text: Show warnings when trying to format invalid code
+option.scalafmt.use.intellij.formatter.for.range.format:
+    text: Use built-in formatter for a selected range
+option.sd.align.exception.comments:
+    text: Align throws exception descriptions
+option.sd.align.list.item.content:
+    text: Align list items content
+option.sd.align.other.tags.comments:
+    text: Align other tags descriptions
+option.sd.align.parameters.comments:
+    text: Align parameter descriptions
+option.sd.align.return.comments:
+    text: Align return value description
+option.sd.blank.line.after.parameters.comments:
+    text: After parameter descriptions
+option.sd.blank.line.after.return.comments:
+    text: After return
+option.sd.blank.line.before.parameters:
+    text: Before parameter descriptions
+option.sd.blank.line.before.tags:
+    text: Before tags
+option.sd.blank.line.between.parameters:
+    text: Between parameter descriptions
+option.sd.keep.blank.lines.between.tags:
+    text: Keep (blank lines between tags will not be removed)
+option.sd.preserve.spaces.in.tags:
+    text: Preserve spaces in tags
+option.sort.as.scalastyle:
+    text: Sort them consistently with scalastyle and not lexicographically
+option.sort.imports:
+    text: Sort imports (for optimize imports)
+option.space.after.modifiers.constructor:
+    text: Constructor parameters with modifiers
+option.space.after.type.colon:
+    text: After colon, before declarations' type
+option.space.before.brace.method.call:
+    text: Method call left brace
+option.space.before.infix.like.method.parentheses:
+    text: Infix method parentheses
+option.space.before.infix.method.call.parentheses:
+    text: Infix method call parentheses
+option.space.before.infix.operator.like.method.call.parentheses:
+    text: Infix operator-like method call parentheses
+option.space.before.square.bracket:
+    text: Before opening square bracket
+option.space.before.type.colon:
+    text: Before colon, after declarations' name
+option.space.before.type.parameter.in.def.list:
+    text: Before opening square bracket in definitions
+option.space.before.type.parameter.leading.context.bound.colon:
+    text: Before context bound colon (leading)
+option.space.before.type.parameter.leading.context.bound.colon.hk:
+    text: Before context bound colon (leading higher-kinded)
+option.space.before.type.parameter.rest.context.bound.colons:
+    text: Before context bound colon (rest)
+option.space.inside.closure.braces:
+    text: Inside closure braces
+option.space.inside.self.type.braces:
+    text: Self type braces
+option.spaces.around.at.in.patterns:
+    text: Around '@' in pattern bindings
+option.spaces.in.imports:
+    text: Import braces
+option.spaces.in.one.line.blocks:
+    text: Simple one line block braces
+option.trailing.comma.arg.list.enabled:
+    text: Arguments list
+option.trailing.comma.import.selector.enabled:
+    text: Import selector
+option.trailing.comma.params.enabled:
+    text: Parameters list
+option.trailing.comma.pattern.arg.list.enabled:
+    text: Pattern arguments list
+option.trailing.comma.tuple.enabled:
+    text: Tuple
+option.trailing.comma.type.params.enabled:
+    text: Type parameters list
+option.try.brace.force:
+    text: Force 'try' braces
+option.type.annotation.exclude.annotated.with:
+    text: Annotated with
+option.type.annotation.exclude.constant:
+    text: Constant (final val)
+option.type.annotation.exclude.in.dialect.sources:
+    text: In Scala dialect sources
+option.type.annotation.exclude.in.test.sources:
+    text: In test sources
+option.type.annotation.exclude.member.of:
+    text: Member of
+option.type.annotation.exclude.member.of.anonymous.class:
+    text: Member of anonymous class
+option.type.annotation.exclude.member.of.private.class:
+    text: Member of private class
+option.type.annotation.exclude.when.type.is.stable:
+    text: Type is stable
+option.type.annotation.exclude.when.type.matches:
+    text: Type matches
+option.type.annotation.function.parameter:
+    text: Function literal parameter
+option.type.annotation.implicit.modifier:
+    text: Implicit definition
+option.type.annotation.local.definition:
+    text: Local definition
+option.type.annotation.private.member:
+    text: Private member
+option.type.annotation.protected.member:
+    text: Protected member
+option.type.annotation.public.member:
+    text: Public member
+option.type.annotation.structural.type:
+    text: Accidental structural type
+option.type.annotation.underscore.parameter:
+    text: Underscore parameter
+option.type.annotation.unit.type:
+    text: Unit type
+option.use.alternate.continuation.indent.for.params:
+    text: Alternate indentation for constructor args and parameter declarations
+option.use.scala3.indentation.based.syntax:
+    text: Use significant indentation syntax (Optional Braces)
+option.use.scaladoc2.formatting:
+    text: Add additional space for leading asterisk
+option.wrap.before.with.keyword:
+    text: Wrap before 'with' keyword
+package.invalid:
+    text: Not a name of a package
+page.formatter:
+    text: Formatter
+page.imports:
+    text: Imports
+page.multiline.strings:
+    text: Multi-line Strings
+page.other:
+    text: Other
+page.scaladoc:
+    text: ScalaDoc
+page.type.annotations:
+    text: Type Annotations
+pattern.invalid:
+    text: Not a pattern of an import
+scalafmt.cancelled:
+    text: Configuration loading was cancelled
+scalafmt.check:
+    text: Check Configuration
+scalafmt.create:
+    text: Create new file
+scalafmt.cyclic.includes:
+    text: The configuration includes itself
+scalafmt.failed:
+    text: Could not load or resolve the configuration
+scalafmt.loading:
+    text: Loading the configuration…
+scalafmt.not.found:
+    text: No configuration file found under specified path
+scalafmt.parse.failed:
+    text: 'Failed to parse the configuration: {0}'
+scalafmt.path.chooser.title:
+    text: Select custom scalafmt configuration file
+scalafmt.path.placeholder:
+    text: 'Default: {0}'
+scalafmt.retry:
+    text: Retry
+scalafmt.version:
+    text: 'Scalafmt version: {0}'
+scalafmt.version.default:
+    text: 'Scalafmt version: {0} (default)'
+scalafmt.version.not.resolved:
+    text: Could not resolve scalafmt version {0}
+section.anonymous.method.definition:
+    text: Anonymous method definition
+section.class.definition:
+    text: Class definition
+section.extends.with.list:
+    text: Extends/with list
+section.implicit.class:
+    text: Names of implicit classes
+section.infix.expressions:
+    text: Infix expressions
+section.match.statement:
+    text: '''match'' statement'
+section.method.definition:
+    text: Method definition
+section.scala3:
+    text: Scala 3
+section.scaladoc.alignment:
+    text: Alignment
+section.scaladoc.blank.lines:
+    text: Blank lines
+section.scaladoc.other:
+    text: Other
+section.trailing.comma:
+    text: Trailing comma
+section.tuple:
+    text: Tuple
+section.type.annotations.enforce.for:
+    text: Enforce for
+section.type.annotations.except.when:
+    text: Except when
+section.type.annotations.use.for:
+    text: Use for
+section.type.arguments:
+    text: Type arguments
+section.type.parameters:
+    text: Type parameters
+section.xml.formatting:
+    text: XML formatting
+title.package:
+    text: Import Layout
+title.pattern:
+    text: Import Pattern
+trailing.comma.add:
+    text: Add when multiline
+trailing.comma.keep:
+    text: Keep
+trailing.comma.remove:
+    text: Remove when multiline
+type.align.none:
+    text: Do not align
+type.align.on.colon:
+    text: On colon
+type.align.on.type:
+    text: On type

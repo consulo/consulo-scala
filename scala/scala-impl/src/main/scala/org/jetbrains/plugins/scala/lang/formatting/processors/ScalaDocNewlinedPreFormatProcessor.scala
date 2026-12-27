@@ -173,12 +173,15 @@ final class ScalaDocNewlinedPreFormatProcessor extends PreFormatProcessor with S
       val parent = lastWs.getParent
       val prev   = lastWs.getPrevSibling
 
-      inWriteAction {
+      def addNewlines(): Unit =
         for (_ <- 1 to newlinesNew - newlinesOld) {
           parent.addBefore(createScalaDocLeadingAsterisk, lastWs)
           parent.addAfter(createScalaDocWhiteSpaceWithNewLine, prev)
         }
-      }
+
+      // the preview of the settings formats a file in memory, under a read action
+      if (parent.isPhysical) inWriteAction(addNewlines())
+      else addNewlines()
     }
   }
 

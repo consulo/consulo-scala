@@ -15,6 +15,7 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.extensions.{PsiFileExt, executeWriteActionCommand, inReadAction}
 import consulo.project.Project
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 
@@ -85,7 +86,9 @@ final class MarkImportAsAlwaysUsed(importText: String) extends SyntheticIntentio
 
   override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
     val settings = ScalaCodeStyleSettings.getInstance(project)
-    settings.setAlwaysUsedImports((settings.getAlwaysUsedImports ++ Array(importText)).sorted)
+    settings.values.set(ScalaCodeStyle.ALWAYS_USED_IMPORTS, (settings.getAlwaysUsedImports ++ Array(importText)).sorted.toList.asJava)
+    // files parsed before have the old value
+    settings.getContainer.getModificationTracker.incModificationCount()
     FileContentUtil.reparseFiles(project, Seq(file.getVirtualFile).asJava, true)
   }
 

@@ -84,7 +84,7 @@ object MultilineStringUtil {
   def getMarginChar(element: PsiElement): Char = {
     val char = detectMarginChar(element)
     char.getOrElse {
-      val scalaCodeStyle = CodeStyle.getSettings(element.getProject).getCustomSettings(classOf[ScalaCodeStyleSettings])
+      val scalaCodeStyle = ScalaCodeStyleSettings.of(CodeStyle.getSettings(element.getProject))
       scalaCodeStyle.getMarginChar
     }
   }
@@ -321,7 +321,7 @@ class MultilineStringSettings(project: Project) {
   val regularIndent: Int = settings.getIndentOptions(ScalaFileType.INSTANCE).INDENT_SIZE
   val closingQuotesOnNewLine: Boolean = scalaSettings.MULTILINE_STRING_CLOSING_QUOTES_ON_NEW_LINE
   val insertMargin: Boolean = scalaSettings.MULTILINE_STRING_INSERT_MARGIN_ON_ENTER
-  val supportMultilineString: Boolean = scalaSettings.supportMultilineString()
+  val supportMultilineString: Boolean = scalaSettings.supportMultilineString
   val marginIndent: Int = scalaSettings.MULTILINE_STRING_MARGIN_INDENT
   val quotesOnNewLine: Boolean = scalaSettings.MULTILINE_STRING_OPENING_QUOTES_ON_NEW_LINE
 

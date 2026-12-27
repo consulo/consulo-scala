@@ -12,6 +12,7 @@ import consulo.util.lang.Pair
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.extensions.Parent
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScConstructorInvocation
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScTupleTypeElement, ScTypeArgs}
@@ -64,7 +65,7 @@ final class ScalaSplitJoinArgumentsContext extends AbstractScalaSplitJoinContext
 
   override def needHeadBreak(data: ListWithElements, firstElement: PsiElement, mode: JoinOrSplit): Boolean =
     mode == JoinOrSplit.SPLIT &&
-      getScalaSettings(firstElement).CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN != ScalaCodeStyleSettings.NO_NEW_LINE
+      getScalaSettings(firstElement).CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN != ScalaCodeStyle.NO_NEW_LINE
 
   override def needTailBreak(data: ListWithElements, lastElement: PsiElement, mode: JoinOrSplit): Boolean =
     mode == JoinOrSplit.SPLIT && getCommonSettings(lastElement).CALL_PARAMETERS_RPAREN_ON_NEXT_LINE

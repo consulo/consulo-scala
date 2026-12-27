@@ -14,6 +14,7 @@ import consulo.language.psi.{PsiElement, PsiElementVisitor}
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.externalLibraries.kindProjector.inspections.KindProjectorUseCorrectLambdaKeywordInspection._
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeElementFromText
@@ -72,7 +73,7 @@ final class ChangeLambdaCodeStyleSetting(useGreekLambda: Boolean) extends LocalQ
   }
 
   override def applyFix(project: Project, d: ProblemDescriptor): Unit = {
-    ScalaCodeStyleSettings.getInstance(project).REPLACE_LAMBDA_WITH_GREEK_LETTER = useGreekLambda
+    ScalaCodeStyleSettings.getInstance(project).values.set(ScalaCodeStyle.REPLACE_LAMBDA_WITH_GREEK_LETTER, Boolean.box(useGreekLambda))
   }
 
   override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =

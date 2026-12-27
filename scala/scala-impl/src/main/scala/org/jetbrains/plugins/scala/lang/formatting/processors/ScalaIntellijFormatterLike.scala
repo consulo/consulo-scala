@@ -10,9 +10,9 @@ trait ScalaIntellijFormatterLike {
   def needToProcess(element: PsiElement, range: TextRange, scalaSettings: ScalaCodeStyleSettings): Boolean  = {
     element match {
       case file: ScalaFile if file.getTextRange == range =>
-        scalaSettings.USE_INTELLIJ_FORMATTER()
+        scalaSettings.USE_INTELLIJ_FORMATTER
       case _ =>
-        scalaSettings.USE_INTELLIJ_FORMATTER() || scalaSettings.SCALAFMT_USE_INTELLIJ_FORMATTER_FOR_RANGE_FORMAT
+        scalaSettings.USE_INTELLIJ_FORMATTER || scalaSettings.SCALAFMT_USE_INTELLIJ_FORMATTER_FOR_RANGE_FORMAT
     }
   }
 

@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.project.template
 
 import consulo.language.codeStyle.{CodeStyle, CodeStyleSettingsManager}
 import consulo.project.Project
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 
 /**
  * Code style part of [[IndentationSyntaxStepLike]]: the project code style uses the indentation based syntax.
@@ -18,8 +18,7 @@ object IndentationSyntax {
       val settings = CodeStyle.getSettings(project)
       mainProjectCodeStyle = settings.clone()
     }
-    val scalaCodeStyleSettings = mainProjectCodeStyle.getCustomSettings(classOf[ScalaCodeStyleSettings])
-    scalaCodeStyleSettings.USE_SCALA3_INDENTATION_BASED_SYNTAX = useIndentationSyntax
+    ScalaCodeStyle.of(mainProjectCodeStyle).set(ScalaCodeStyle.USE_SCALA3_INDENTATION_BASED_SYNTAX, Boolean.box(useIndentationSyntax))
     manager.PER_PROJECT_SETTINGS = mainProjectCodeStyle
     manager.USE_PER_PROJECT_SETTINGS = true
     manager.notifyCodeStyleSettingsChanged()

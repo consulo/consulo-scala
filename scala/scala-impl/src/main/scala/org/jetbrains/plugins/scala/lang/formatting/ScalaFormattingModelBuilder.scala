@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.lang.formatting
 
 import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.language.codeStyle.{FormattingContext, FormattingModel, FormattingModelBuilder, Indent}
@@ -28,7 +29,7 @@ final class ScalaFormattingModelBuilder extends FormattingModelBuilder {
 
     Log.assertTrue(element.getNode != null, "AST should not be null for: " + element)
 
-    if (styleSettings.getCustomSettings(classOf[settings.ScalaCodeStyleSettings]).USE_SCALAFMT_FORMATTER) {
+    if (ScalaCodeStyleSettings.of(styleSettings).USE_SCALAFMT_FORMATTER) {
       //preprocessing is done by this point, use this little side-effect to clean-up ranges synchronization
       // NOTE: looks like (only looks) this is not required?
       // I replaced this line directly in ScalaFmtPreFormatProcessor.process with rangesDeltaCache.remove(psiFile)

@@ -6,6 +6,7 @@ import consulo.annotation.component.ActionParentRef
 import consulo.annotation.component.ActionRef
 
 import consulo.language.codeStyle.CodeStyle
+import consulo.language.codeStyle.property.StandardCodeStyle
 import consulo.ui.ex.action.{AnAction, AnActionEvent, AnActionWithSyncUpdate}
 import consulo.localize.LocalizeValue
 import consulo.project.ui.notification.NotificationService
@@ -19,7 +20,7 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.conversion.ConvertJavaToScalaAction.convertToScalaFile
 import org.jetbrains.plugins.scala.editor.DocumentExt
 import org.jetbrains.plugins.scala.extensions.executeWriteActionCommand
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.project._
 import org.jetbrains.plugins.scala.api.project._
 import org.jetbrains.plugins.scala.rt.project._
@@ -136,27 +137,20 @@ object ConvertJavaToScalaAction {
   }
 
   private def withoutModifiedSettingsForConversion(project: Project)(body: => Unit): Unit = {
-    val codeStyle = CodeStyle.getSettings(project)
-    val settings = codeStyle.getCommonSettings(ScalaLanguage.INSTANCE)
-    val scalaSettings = codeStyle.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val values = ScalaCodeStyle.of(CodeStyle.getSettings(project))
+    val blankLines = Seq(
+      StandardCodeStyle.KEEP_BLANK_LINES_IN_CODE,
+      StandardCodeStyle.KEEP_BLANK_LINES_IN_DECLARATIONS,
+      StandardCodeStyle.KEEP_BLANK_LINES_BEFORE_RBRACE
+    )
 
-    val keep_blank_lines_in_code = settings.KEEP_BLANK_LINES_IN_CODE
-    val keep_blank_lines_in_declarations = settings.KEEP_BLANK_LINES_IN_DECLARATIONS
-    val keep_blank_lines_before_rbrace = settings.KEEP_BLANK_LINES_BEFORE_RBRACE
-    val new_line_after_case_clause_arrow = scalaSettings.NEW_LINE_AFTER_CASE_CLAUSE_ARROW_WHEN_MULTILINE_BODY
-
-    settings.KEEP_BLANK_LINES_IN_CODE = 0
-    settings.KEEP_BLANK_LINES_IN_DECLARATIONS = 0
-    settings.KEEP_BLANK_LINES_BEFORE_RBRACE = 0
-    scalaSettings.NEW_LINE_AFTER_CASE_CLAUSE_ARROW_WHEN_MULTILINE_BODY = true
-
+    blankLines.foreach(values.`override`(_, Int.box(0)))
+    values.`override`(ScalaCodeStyle.NEW_LINE_AFTER_CASE_CLAUSE_ARROW_WHEN_MULTILINE_BODY, Boolean.box(true))
     try {
       body
     } finally {
-      settings.KEEP_BLANK_LINES_IN_CODE = keep_blank_lines_in_code
-      settings.KEEP_BLANK_LINES_IN_DECLARATIONS = keep_blank_lines_in_declarations
-      settings.KEEP_BLANK_LINES_BEFORE_RBRACE = keep_blank_lines_before_rbrace
-      scalaSettings.NEW_LINE_AFTER_CASE_CLAUSE_ARROW_WHEN_MULTILINE_BODY = new_line_after_case_clause_arrow
+      blankLines.foreach(values.`override`(_, null))
+      values.`override`(ScalaCodeStyle.NEW_LINE_AFTER_CASE_CLAUSE_ARROW_WHEN_MULTILINE_BODY, null)
     }
   }
 }

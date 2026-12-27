@@ -45,5 +45,5 @@ final class AddStripMarginToMLStringIntention extends PsiElementBaseIntentionAct
   override def getText: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("add.stripmargin"))
 
   private def getMarginChar(project: Project): String =
-    CodeStyle.getSettings(project).getCustomSettings(classOf[ScalaCodeStyleSettings]).MULTILINE_STRING_MARGIN_CHAR
+    ScalaCodeStyleSettings.of(CodeStyle.getSettings(project)).MULTILINE_STRING_MARGIN_CHAR
 }

@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.formatting.ScalaBlockBuilder._
 import org.jetbrains.plugins.scala.lang.formatting.ScalaDocBlockBuilderUtils._
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes._
@@ -52,7 +53,7 @@ final class ScalaBlockBuilder(
       parentBlock,
       parentBlock.settings,
       parentBlock.settings.getCommonSettings(ScalaLanguage.INSTANCE),
-      parentBlock.settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+      ScalaCodeStyleSettings.of(parentBlock.settings)
     )
   }
 
@@ -260,7 +261,7 @@ final class ScalaBlockBuilder(
           case _ => null
         }
       case param: ScParameter =>
-        import ScalaCodeStyleSettings._
+        import ScalaCodeStyle.{ALIGN_ON_COLON, ALIGN_ON_TYPE}
         val addAlignmentToChild = ss.ALIGN_PARAMETER_TYPES_IN_MULTILINE_DECLARATIONS match {
           case ALIGN_ON_COLON => child.getElementType == tCOLON
           case ALIGN_ON_TYPE  => child.getElementType == ScalaElementType.PARAM_TYPE
@@ -411,7 +412,7 @@ final class ScalaBlockBuilder(
     val lastChild = tempBody.map(_.getPrevSiblingNotWhitespace).getOrElse(extBlock.getLastChild)
     if (lastChild != null) {
       val alignment =
-        if (ss.ALIGN_EXTENDS_WITH == ScalaCodeStyleSettings.ALIGN_TO_EXTENDS) Alignment.createAlignment(false)
+        if (ss.ALIGN_EXTENDS_WITH == ScalaCodeStyle.ALIGN_TO_EXTENDS) Alignment.createAlignment(false)
         else null
       subBlocks.add(subBlock(firstChild.getNode, lastChild.getNode, alignment))
     }
@@ -722,7 +723,7 @@ final class ScalaBlockBuilder(
   private def getTemplateParentsBlocks(node: ASTNode): util.List[Block] = {
     val subBlocks = new util.ArrayList[Block]
 
-    import ScalaCodeStyleSettings._
+    import ScalaCodeStyle.{ALIGN_TO_EXTENDS, DO_NOT_ALIGN, ON_FIRST_ANCESTOR}
     val alignSetting = ss.ALIGN_EXTENDS_WITH
     val alignment =
       if (alignSetting == ALIGN_TO_EXTENDS) parentBlock.getAlignment

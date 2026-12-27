@@ -99,6 +99,7 @@
         <module>scala/integration/devKit</module>
         <module>scala/compiler-integration</module>
         <module>plugin</module>
+        <module>scala/scala-it</module>
     </modules>
 
     <build>

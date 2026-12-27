@@ -24,8 +24,8 @@ final class ScalafmtFileIndentOptionsProvider extends FileIndentOptionsProvider 
     if (!file.isInstanceOf[ScalaFile])
       return null
 
-    val scalaSettings = settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
-    if (!scalaSettings.USE_SCALAFMT_FORMATTER())
+    val scalaSettings = ScalaCodeStyleSettings.of(settings)
+    if (!scalaSettings.USE_SCALAFMT_FORMATTER)
       return null
 
     val configOpt = try ScalafmtDynamicConfigService(file.getProject).configForFile(file, Silent, resolveFast = true) catch {

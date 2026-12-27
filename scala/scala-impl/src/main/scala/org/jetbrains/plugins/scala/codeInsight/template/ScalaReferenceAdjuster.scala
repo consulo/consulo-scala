@@ -4,9 +4,10 @@ import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
 
 import consulo.language.codeStyle.CodeStyle
+import consulo.language.codeStyle.property.CodeStyleValues
 import consulo.language.ast.ASTNode
 import consulo.project.Project
-import com.intellij.java.impl.psi.codeStyle.{JavaCodeStyleSettings, ReferenceAdjuster}
+import com.intellij.java.impl.psi.codeStyle.{JavaCodeStyle, ReferenceAdjuster}
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.lang.psi.TypeAdjuster
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaPsiElement, ScalaRecursiveElementVisitor}
@@ -91,12 +92,15 @@ class ScalaReferenceAdjuster extends ReferenceAdjuster {
   }
 
   override def processRange(element: ASTNode, startOffset: Int, endOffset: Int, project: Project): Unit = {
-    val settings = CodeStyle.getSettings(project).getCustomSettings(classOf[JavaCodeStyleSettings])
-    processRange(element, startOffset, endOffset, settings.useFqNamesInJavadocAlways, settings.USE_FQ_CLASS_NAMES)
+    val style = JavaCodeStyle.of(CodeStyle.getSettings(project))
+    processRange(element, startOffset, endOffset, useFqNamesInJavadocAlways(style), style.get(JavaCodeStyle.USE_FQ_CLASS_NAMES).booleanValue)
   }
 
   override def process(element: ASTNode, addImports: Boolean, incompleteCode: Boolean, project: Project): ASTNode = {
-    val settings = CodeStyle.getSettings(project).getCustomSettings(classOf[JavaCodeStyleSettings])
-    process(element, addImports, incompleteCode, settings.useFqNamesInJavadocAlways, settings.USE_FQ_CLASS_NAMES)
+    val style = JavaCodeStyle.of(CodeStyle.getSettings(project))
+    process(element, addImports, incompleteCode, useFqNamesInJavadocAlways(style), style.get(JavaCodeStyle.USE_FQ_CLASS_NAMES).booleanValue)
   }
+
+  private def useFqNamesInJavadocAlways(style: CodeStyleValues): Boolean =
+    style.get(JavaCodeStyle.CLASS_NAMES_IN_JAVADOC) == JavaCodeStyle.JavadocClassNames.ALWAYS
 }

@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.formatting.processors.ScalaTrailingCommaVisitor.isSingleInfixBlockExpression
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings.TrailingCommaMode
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle.TrailingCommaMode
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaRecursiveElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
@@ -42,7 +42,7 @@ class ScalaTrailingCommaProcessor extends PostFormatProcessor {
 private class ScalaTrailingCommaVisitor(settings: CodeStyleSettings) extends ScalaRecursiveElementVisitor {
   private val commonSettings = settings.getCommonSettings(ScalaLanguage.INSTANCE)
   private val postProcessor: PostFormatProcessorHelper = new PostFormatProcessorHelper(commonSettings)
-  private val scalaSettings = settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+  private val scalaSettings = ScalaCodeStyleSettings.of(settings)
 
   import scalaSettings._
 

@@ -11,12 +11,15 @@ import scala.util.control.NonFatal
  *
  * Starting a replacement invalidates callbacks before cancelling the old worker. Finishing
  * also expires its request, so late preview or completion callbacks cannot revive it.
- * Preview contents and Swing updates belong to [[ScalaFmtSettingsPanel]], not this session.
+ * Preview contents and UI updates belong to [[ScalafmtConfigField]], not this session.
  * All ownership changes are confined to EDT; the request can guard callbacks from any thread.
  */
 private[settings] final class ConfigurationResolutionSession {
   private val requests = new EdtRequestTracker
   private var active: Option[ActiveRequest] = None
+
+  @RequiredUIAccess
+  def isActive: Boolean = active.isDefined
 
   /**
    * Replaces the current task and starts its worker with a fresh callback guard.

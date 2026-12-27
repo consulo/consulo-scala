@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.lang.formatting.scalafmt
 
 import jakarta.inject.Inject
 
+import consulo.scala.localize.ScalaCodeStyleLocalize
 import consulo.annotation.component.ComponentScope
 import consulo.annotation.component.ServiceAPI
 import consulo.annotation.component.ServiceImpl
@@ -31,7 +32,7 @@ import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicConfi
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicService.DefaultVersion
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtNotifications.FmtVerbosity
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.utils.ScalafmtConfigUtils
-import org.jetbrains.plugins.scala.lang.formatting.settings.{ScalaCodeStyleSettings, ScalaFmtSettingsPanel}
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.settings.ShowSettingsUtilImplExt
 import org.jetbrains.sbt.api.language.SbtFile
 import org.scalafmt.dynamic.{ScalafmtReflect, ScalafmtReflectConfig, ScalafmtVersion}
@@ -104,7 +105,7 @@ final class ScalafmtDynamicConfigServiceImpl @Inject()(project: Project)
   private def configFileForFileImpl(
     psiFile: PsiFile
   ): (ScalaCodeStyleSettings, String, Option[VirtualFile]) = {
-    val settings = CodeStyle.getCustomSettings(psiFile, classOf[ScalaCodeStyleSettings])
+    val settings = ScalaCodeStyleSettings.of(CodeStyle.getSettings(psiFile))
     val configPath = settings.SCALAFMT_CONFIG_PATH
     val actualConfigPath = ScalafmtConfigUtils.actualConfigPath(configPath)
     val configFile = ScalafmtConfigUtils.projectConfigFile(project, actualConfigPath)
@@ -121,8 +122,7 @@ final class ScalafmtDynamicConfigServiceImpl @Inject()(project: Project)
     val actionConfigure = new NotificationAction(LocalizeValue.of(ScalaBundle.message("scalafmt.can.not.find.config.file.go.to.settings"))) {
       override def actionPerformed(e: AnActionEvent, notification: Notification): Unit = {
         notification.expire()
-        val filter = ScalaFmtSettingsPanel.SearchFilter.ScalafmtConfiguration
-        ShowSettingsUtilImplExt.showScalaCodeStyleSettingsDialog(project, filter)
+        ShowSettingsUtilImplExt.showScalaCodeStyleSettingsDialog(project, ScalaCodeStyleLocalize.pageFormatter().get())
       }
     }
     val actionCreate = new NotificationAction(LocalizeValue.of(ScalaBundle.message("scalafmt.can.not.find.config.file.create.new"))) {

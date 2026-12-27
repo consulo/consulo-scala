@@ -12,6 +12,7 @@ import consulo.project.Project
 import consulo.language.psi.{PsiElementVisitor, PsiFile, PsiPackage}
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiElementVisitorSimple, ScalaInspectionBundle}
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportExpr
@@ -78,7 +79,7 @@ private final class EnableFullQualifiedImports extends LocalQuickFix {
   def getFamilyName: String = ScalaInspectionBundle.message("family.name.enable.full.qualified.imports")
 
   override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
-    ScalaCodeStyleSettings.getInstance(project).setAddFullQualifiedImports(true)
+    ScalaCodeStyleSettings.getInstance(project).values.set(ScalaCodeStyle.ADD_FULL_QUALIFIED_IMPORTS, Boolean.box(true))
   }
 
   override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =

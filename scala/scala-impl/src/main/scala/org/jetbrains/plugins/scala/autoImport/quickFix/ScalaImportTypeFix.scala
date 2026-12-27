@@ -17,6 +17,7 @@ import org.jetbrains.plugins.scala.autoImport.quickFix.ScalaImportTypeFix.getTyp
 import org.jetbrains.plugins.scala.autoImport.{GlobalMember, GlobalTypeAlias}
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.completion.ScalaCompletionUtil.findInheritorObjectsForOwner
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.getCompanionModule
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
@@ -216,7 +217,7 @@ object ScalaImportTypeFix {
     ScalaCodeStyleSettings.getInstance(project)
       .getImportsWithPrefix
       .filter {
-        case exclude if exclude.startsWith(ScalaCodeStyleSettings.EXCLUDE_PREFIX) => false
+        case exclude if exclude.startsWith(ScalaCodeStyle.EXCLUDE_PREFIX) => false
         case include =>
           include.split('.') match {
             case parts if parts.length < 2 => false

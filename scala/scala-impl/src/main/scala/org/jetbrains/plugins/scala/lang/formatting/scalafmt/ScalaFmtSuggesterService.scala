@@ -13,6 +13,7 @@ import consulo.project.Project
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.project.ProjectExt
 import org.jetbrains.plugins.scala.util.ScalaNotificationGroups
@@ -61,9 +62,9 @@ final class ScalaFmtSuggesterService @Inject()(private val project: Project)
       manager.PER_PROJECT_SETTINGS = CodeStyle.getSettings(project).clone()
       manager.USE_PER_PROJECT_SETTINGS = true
     }
-    val newSettings = manager.PER_PROJECT_SETTINGS.getCustomSettings(classOf[ScalaCodeStyleSettings])
-    newSettings.FORMATTER = ScalaCodeStyleSettings.SCALAFMT_FORMATTER
-    newSettings.SCALAFMT_CONFIG_PATH = ""
+    val values = ScalaCodeStyle.of(manager.PER_PROJECT_SETTINGS)
+    values.set(ScalaCodeStyle.FORMATTER, Int.box(ScalaCodeStyle.SCALAFMT_FORMATTER))
+    values.set(ScalaCodeStyle.SCALAFMT_CONFIG_PATH, "")
     manager.notifyCodeStyleSettingsChanged()
 
     ScalafmtDynamicConfigService.instanceIn(project).init()

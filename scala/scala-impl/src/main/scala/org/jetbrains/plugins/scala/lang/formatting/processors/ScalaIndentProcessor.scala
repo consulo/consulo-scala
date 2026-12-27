@@ -46,7 +46,7 @@ object ScalaIndentProcessor extends ScalaTokenTypes {
 
   def getChildIndent(parent: ScalaBlock, child: ASTNode): Indent = {
     val settings = parent.commonSettings
-    val scalaSettings = parent.settings.getCustomSettings(classOf[ScalaCodeStyleSettings])
+    val scalaSettings = ScalaCodeStyleSettings.of(parent.settings)
 
     val parentNode = parent.getNode
     val parentElementType = parentNode.getElementType

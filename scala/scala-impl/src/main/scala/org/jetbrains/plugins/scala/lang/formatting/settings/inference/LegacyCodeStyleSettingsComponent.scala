@@ -9,8 +9,8 @@ import jakarta.inject.Singleton
 import consulo.application.ApplicationManager
 import consulo.project.Project
 import consulo.language.codeStyle.CodeStyleSchemes
-import org.jetbrains.plugins.scala.api.ScalaLanguage
-import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
+import consulo.language.codeStyle.property.StandardCodeStyle
+import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyle
 import org.jetbrains.plugins.scala.startup.ProjectActivity
 
 //todo: Revalidate, add tests and remove
@@ -36,13 +36,12 @@ private final class LegacyCodeStyleSettingsComponentAppService {
   private def setupCodeStyleSchemes(): Unit = {
     val codeStyleSchemes = CodeStyleSchemes.getInstance.getSchemes
     codeStyleSchemes.foreach { scheme =>
-      val scalaSettings = scheme.getCodeStyleSettings.getCustomSettings(classOf[ScalaCodeStyleSettings])
-      val commonSettings = scheme.getCodeStyleSettings.getCommonSettings(ScalaLanguage.INSTANCE)
-      if (commonSettings.CALL_PARAMETERS_LPAREN_ON_NEXT_LINE &&
-        scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN == ScalaCodeStyleSettings.NO_NEW_LINE
+      val values = ScalaCodeStyle.of(scheme.getCodeStyleSettings)
+      if (values.get(StandardCodeStyle.CALL_PARAMETERS_LPAREN_ON_NEXT_LINE).booleanValue &&
+        values.get(ScalaCodeStyle.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN).intValue == ScalaCodeStyle.NO_NEW_LINE
       ) {
-        commonSettings.CALL_PARAMETERS_LPAREN_ON_NEXT_LINE = false
-        scalaSettings.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN = ScalaCodeStyleSettings.NEW_LINE_ALWAYS
+        values.set(StandardCodeStyle.CALL_PARAMETERS_LPAREN_ON_NEXT_LINE, Boolean.box(false))
+        values.set(ScalaCodeStyle.CALL_PARAMETERS_NEW_LINE_AFTER_LPAREN, Int.box(ScalaCodeStyle.NEW_LINE_ALWAYS))
       }
     }
   }

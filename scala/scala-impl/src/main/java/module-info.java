@@ -303,7 +303,6 @@ open module org.intellij.scala {
     exports org.jetbrains.plugins.scala.lang.formatting.scalafmt.utils;
     exports org.jetbrains.plugins.scala.lang.formatting.settings;
     exports org.jetbrains.plugins.scala.lang.formatting.settings.inference;
-    exports org.jetbrains.plugins.scala.lang.formatting.settings.migration;
     exports org.jetbrains.plugins.scala.lang.lexer;
     exports org.jetbrains.plugins.scala.lang.lexer.core;
     exports org.jetbrains.plugins.scala.lang.macros;
