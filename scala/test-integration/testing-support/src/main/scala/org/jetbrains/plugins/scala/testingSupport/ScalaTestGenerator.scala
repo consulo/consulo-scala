@@ -5,7 +5,7 @@ import consulo.language.Language
 
 import com.intellij.java.impl.codeInsight.CodeInsightUtil
 import consulo.fileTemplate.{FileTemplate, FileTemplateManager, FileTemplateUtil}
-import consulo.java.impl.JavaBundle
+import consulo.language.editor.localize.CodeInsightLocalize
 import consulo.util.lang.ControlFlowException
 import consulo.fileEditor.history.IdeDocumentHistory
 import consulo.project.Project
@@ -57,8 +57,8 @@ class ScalaTestGenerator extends TestGenerator {
         } catch {
           case _: IncorrectOperationException =>
             invokeLater {
-              val message = JavaBundle.message("intention.error.cannot.create.class.message", dialog.getClassName)
-              val title = JavaBundle.message("intention.error.cannot.create.class.title")
+              val message = CodeInsightLocalize.intentionErrorCannotCreateClassMessage(dialog.getClassName).get()
+              val title = CodeInsightLocalize.intentionErrorCannotCreateClassTitle().get()
               Messages.showErrorDialog(project, message, title)
             }
             null

@@ -1,13 +1,13 @@
 package org.jetbrains.plugins.scala.lang.refactoring.util
 
 import consulo.fileTemplate.{FileTemplate, FileTemplateManager, FileTemplateUtil}
-import consulo.java.impl.JavaBundle
 import consulo.application.ApplicationManager
 import consulo.logging.Logger
 import com.intellij.java.language.psi.PsiClass
 import consulo.language.psi.{PsiDirectory, PsiElement}
 import consulo.language.util.IncorrectOperationException
 import org.jetbrains.annotations.NotNull
+import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.actions.ScalaFileTemplateUtil
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 
@@ -42,7 +42,7 @@ object ScalaDirectoryService {
   }
 
   private def getIncorrectTemplateMessage(templateName: String): String = {
-    JavaBundle.message(
+    ScalaBundle.message(
       "psi.error.incorrect.class.template.message",
       FileTemplateManager.getDefaultInstance.internalTemplateToSubject(templateName),
       templateName

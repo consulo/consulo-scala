@@ -7,6 +7,7 @@ import consulo.java.impl.refactoring.JavaRefactoringBundle
 import consulo.language.psi.PsiElement
 import consulo.language.editor.refactoring.rename.{AutomaticRenamer, AutomaticRenamerFactory}
 import consulo.usage.UsageInfo
+import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions.{IterableOnceExt, IteratorExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.ScPackageLike
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction}
@@ -27,11 +28,11 @@ final class AutomaticOverloadsRenamer(function: ScFunction, newName: String) ext
     suggestAllNames(function.name, newName)
   }
 
-  override def getDialogTitle: String = JavaRefactoringBundle.message("rename.overloads.dialog.title");
+  override def getDialogTitle: String = ScalaBundle.message("rename.overloads.dialog.title")
 
-  override def getDialogDescription: String = JavaRefactoringBundle.message("rename.overloads.to.dialog.description")
+  override def getDialogDescription: String = ScalaBundle.message("rename.overloads.to.dialog.description")
 
-  override def entityName(): String = JavaRefactoringBundle.message("automatic.overload.renamer.entity.name")
+  override def entityName(): String = ScalaBundle.message("automatic.overload.renamer.entity.name")
 
   override def isSelectedByDefault: Boolean = true
 }

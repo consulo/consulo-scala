@@ -3,7 +3,6 @@ package org.jetbrains.plugins.scala.lang.refactoring.rename
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.localize.LocalizeValue
-import consulo.java.impl.refactoring.JavaRefactoringBundle
 import com.intellij.java.language.JavaLanguage
 import consulo.util.lang.Comparing
 import com.intellij.java.indexing.search.searches.OverridingMethodsSearch
@@ -12,6 +11,7 @@ import com.intellij.java.language.psi.{PsiMethod, PsiParameter}
 import consulo.language.editor.refactoring.RefactoringBundle
 import consulo.language.editor.refactoring.rename.{AutomaticRenamer, AutomaticRenamerFactory}
 import consulo.usage.UsageInfo
+import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions.PsiNamedElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction, ScFunctionExt}
@@ -36,11 +36,11 @@ final class AutomaticParameterRenamer(param: PsiParameter, newName: String) exte
     }
   }
 
-  override def getDialogTitle: String = JavaRefactoringBundle.message("rename.parameters.dialog.title")
+  override def getDialogTitle: String = ScalaBundle.message("rename.parameters.dialog.title")
 
-  override def getDialogDescription: String = RefactoringBundle.message("title.rename.parameters.hierarchy")
+  override def getDialogDescription: String = ScalaBundle.message("title.rename.parameters.hierarchy")
 
-  override def entityName(): String = JavaRefactoringBundle.message("automatic.parameter.renamer.entity.name")
+  override def entityName(): String = ScalaBundle.message("automatic.parameter.renamer.entity.name")
 
   override def isSelectedByDefault: Boolean = true
 

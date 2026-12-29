@@ -1,8 +1,8 @@
 package org.jetbrains.plugins.scala.lang.refactoring.changeSignature
 
-import consulo.java.impl.refactoring.JavaRefactoringBundle
 import consulo.language.editor.FileHighlightingSetting
 import consulo.language.editor.highlight.HighlightLevelUtil
+import consulo.language.editor.refactoring.localize.RefactoringLocalize
 import consulo.language.editor.refactoring.BaseRefactoringProcessor
 import consulo.language.editor.refactoring.changeSignature.{CallerChooserBase, ChangeSignatureDialogBase, MethodNodeBase, ParameterRowEditor}
 import consulo.language.editor.ui.VisibilityPanelBase
@@ -202,9 +202,9 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
 
     if (myReturnTypeCodeFragment != null) {
       if (myReturnTypeCodeFragment.getText.isEmpty)
-        problems += JavaRefactoringBundle.message("changeSignature.no.return.type")
+        problems += RefactoringLocalize.changesignatureNoReturnType().get()
       else if (returnTypeText.isEmpty)
-        problems += JavaRefactoringBundle.message("changeSignature.wrong.return.type", myReturnTypeCodeFragment.getText)
+        problems += RefactoringLocalize.changesignatureWrongReturnType(myReturnTypeCodeFragment.getText).get()
     }
 
     val paramNames = paramItems.map(_.parameter.name)

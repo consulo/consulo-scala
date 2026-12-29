@@ -12,7 +12,7 @@ import consulo.module.ui.{BundleBox, BundleBoxBuilder}
 import consulo.project.Project
 import consulo.ui.annotation.RequiredUIAccess
 import consulo.ui.ex.wizard.{WizardStep, WizardStepValidationException}
-import consulo.ui.layout.{LabeledLayout, VerticalLayout}
+import consulo.ui.layout.{LabeledLayout, LabeledLayoutStyle, VerticalLayout}
 import consulo.ui.util.LabeledBuilder
 import consulo.ui.{Component, ListBox}
 import consulo.virtualFileSystem.LocalFileSystem
@@ -338,7 +338,7 @@ final class BspSetupConfigStepUi(
   val mainComponent: Component = {
     chooseBspSetupList.setToolTipText(LocalizeValue.of(BspBundle.message("bsp.config.steps.setup.config.choose.tool.tooltip")))
     val layout = VerticalLayout.create()
-    layout.add(LabeledLayout.create(LocalizeValue.of(title), chooseBspSetupList))
+    layout.add(LabeledLayout.create(LocalizeValue.of(title), chooseBspSetupList, LabeledLayoutStyle.NO_INDENT))
     jdkComboBox.foreach { box =>
       val jdkLayout = LabeledBuilder.sided(LocalizeValue.localizeTODO("JDK"), box)
       layout.add(LabeledLayout.create(LocalizeValue.of(BspBundle.message("bsp.config.steps.setup.config.choose.jdk")), jdkLayout))
@@ -399,7 +399,7 @@ class BspChooseConfigStep extends WizardStep[ExternalModuleImportContext] {
     if (labels.nonEmpty) list.setValueByIndex(0)
     list.setToolTipText(LocalizeValue.of(BspBundle.message("bsp.config.steps.choose.config.title.tooltip")))
     chooseBspConfig = Some(list)
-    LabeledLayout.create(LocalizeValue.of(BspBundle.message("bsp.config.steps.choose.config.title")), list)
+    LabeledLayout.create(LocalizeValue.of(BspBundle.message("bsp.config.steps.choose.config.title")), list, LabeledLayoutStyle.NO_INDENT)
   }
 
   override def isVisible(context: ExternalModuleImportContext): Boolean =

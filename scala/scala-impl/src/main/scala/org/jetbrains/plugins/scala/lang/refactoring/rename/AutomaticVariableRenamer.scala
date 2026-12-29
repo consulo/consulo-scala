@@ -3,13 +3,14 @@ package org.jetbrains.plugins.scala.lang.refactoring.rename
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.localize.LocalizeValue
-import consulo.java.impl.refactoring.JavaRefactoringBundle
+import consulo.language.editor.refactoring.localize.RefactoringLocalize
 import consulo.util.lang.StringUtil
 import consulo.language.psi.util.PsiTreeUtil
 import com.intellij.java.language.psi.PsiClass
 import consulo.language.psi.{PsiElement, PsiNamedElement}
 import consulo.language.editor.refactoring.rename.{AutomaticRenamer, AutomaticRenamerFactory}
 import consulo.usage.UsageInfo
+import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiNamedElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScTypedPatternLike
@@ -80,11 +81,11 @@ final class AutomaticVariableRenamer(
     case _ => canonicalName
   }
 
-  override def entityName(): String = JavaRefactoringBundle.message("entity.name.variable")
+  override def entityName(): String = RefactoringLocalize.entityNameVariable().get()
 
-  override def getDialogTitle: String = JavaRefactoringBundle.message("rename.variables.title")
+  override def getDialogTitle: String = RefactoringLocalize.renameVariablesTitle().get()
 
-  override def getDialogDescription: String = JavaRefactoringBundle.message("title.rename.variables.with.the.following.names.to")
+  override def getDialogDescription: String = ScalaBundle.message("title.rename.variables.with.the.following.names.to")
 
   @tailrec
   private def isCollectionLikeOfRenamedClass(elementType: ScType): Boolean = elementType match {
@@ -108,5 +109,5 @@ final class AutomaticVariableRenamerFactory extends AutomaticRenamerFactory {
 
   override def setEnabled(enabled: Boolean): Unit = ScalaApplicationSettings.getInstance().RENAME_VARIABLES = enabled
 
-  override def getOptionName: LocalizeValue = LocalizeValue.of(JavaRefactoringBundle.message("rename.variables"))
+  override def getOptionName: LocalizeValue = RefactoringLocalize.renameVariables()
 }

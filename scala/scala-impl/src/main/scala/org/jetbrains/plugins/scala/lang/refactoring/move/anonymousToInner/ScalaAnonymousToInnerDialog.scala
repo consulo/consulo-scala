@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.lang.refactoring.move.anonymousToInner
 
-import consulo.java.impl.refactoring.JavaRefactoringBundle
+import consulo.language.editor.refactoring.localize.RefactoringLocalize
 import consulo.project.Project
 import consulo.ui.ex.awt.DialogWrapper
 import consulo.language.psi.PsiManager
@@ -13,7 +13,7 @@ import com.intellij.java.analysis.impl.refactoring.util.VariableData
 import consulo.localize.LocalizeValue
 import consulo.ui.annotation.RequiredUIAccess
 import consulo.ui.ex.awtUnsafe.TargetAWT
-import consulo.ui.layout.LabeledLayout
+import consulo.ui.layout.{LabeledLayout, LabeledLayoutStyle}
 import consulo.ui.util.FormBuilder
 import org.jetbrains.annotations.{Nls, TestOnly}
 import org.jetbrains.plugins.scala.ScalaBundle
@@ -64,7 +64,7 @@ class ScalaAnonymousToInnerDialog(
     @Nls var errorString: String = null
     val innerClassName = getClassName
     val manager = PsiManager.getInstance(project)
-    if (innerClassName.isEmpty) errorString = JavaRefactoringBundle.message("anonymousToInner.no.inner.class.name")
+    if (innerClassName.isEmpty) errorString = RefactoringLocalize.anonymoustoinnerNoInnerClassName().get()
     else {
       if (!PsiNameHelper.getInstance(manager.getProject).isIdentifier(innerClassName)) {
         errorString = RefactoringMessageUtil.getIncorrectIdentifierMessage(innerClassName)
@@ -82,7 +82,7 @@ class ScalaAnonymousToInnerDialog(
         )
 
         if (existingTemplateDefinitionNames.contains(innerClassName)) {
-          errorString = JavaRefactoringBundle.message("inner.class.exists", innerClassName, target.map(_.name).getOrElse("TOP LEVEL DEFINTION"))
+          errorString = RefactoringLocalize.innerClassExists(innerClassName, target.map(_.name).getOrElse("TOP LEVEL DEFINTION")).get()
         }
       }
     }
@@ -98,7 +98,7 @@ class ScalaAnonymousToInnerDialog(
   @RequiredUIAccess
   override protected def createNorthPanel: JComponent = {
     val form = FormBuilder.create()
-      .addLabeled(LocalizeValue.of(JavaRefactoringBundle.message("anonymousToInner.class.name.label.text")), TargetAWT.wrap(classNameField))
+      .addLabeled(RefactoringLocalize.anonymoustoinnerClassNameLabelText(), TargetAWT.wrap(classNameField))
       .build()
     TargetAWT.to(form).asInstanceOf[JComponent]
   }
@@ -108,8 +108,9 @@ class ScalaAnonymousToInnerDialog(
   @RequiredUIAccess
   override def createCenterPanel(): JComponent = {
     val panel = LabeledLayout.create(
-      LocalizeValue.of(JavaRefactoringBundle.message("anonymousToInner.parameters.panel.border.title")),
-      TargetAWT.wrap(createParametersPanel)
+      RefactoringLocalize.anonymoustoinnerParametersPanelBorderTitle(),
+      TargetAWT.wrap(createParametersPanel),
+      LabeledLayoutStyle.NO_INDENT
     )
     TargetAWT.to(panel).asInstanceOf[JComponent]
   }

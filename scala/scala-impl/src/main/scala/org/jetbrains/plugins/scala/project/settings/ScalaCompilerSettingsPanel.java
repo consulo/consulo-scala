@@ -10,6 +10,7 @@ import consulo.ui.TextBoxWithExpandAction;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.layout.HorizontalLayout;
 import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.LabeledLayoutStyle;
 import consulo.ui.layout.VerticalLayout;
 import consulo.ui.util.LabeledBuilder;
 import consulo.virtualFileSystem.util.VirtualFileUtil;
@@ -104,7 +105,11 @@ public class ScalaCompilerSettingsPanel {
                 new CheckBox[]{myHigherKinds, myExistentials, myMacros, myExperimental}
         )));
         myContentPanel.add(LabeledLayout.create(message("options"), options));
-        myContentPanel.add(LabeledLayout.create(message("compiler.plugins"), myPluginsEditor.createUIComponent()));
+        myContentPanel.add(LabeledLayout.create(
+            message("compiler.plugins"),
+            myPluginsEditor.createUIComponent(),
+            LabeledLayoutStyle.NO_INDENT
+        ));
     }
 
     private static LocalizeValue message(String key) {

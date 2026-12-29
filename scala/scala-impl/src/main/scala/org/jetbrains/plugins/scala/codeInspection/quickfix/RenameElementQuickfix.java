@@ -12,9 +12,9 @@ import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.editor.refactoring.action.RefactoringActionHandler;
 import consulo.language.editor.refactoring.action.RefactoringActionHandlerFactory;
-import consulo.language.editor.refactoring.RefactoringBundle;
 import consulo.usage.UsageViewUtil;
 import org.jetbrains.annotations.Nls;
+import org.jetbrains.plugins.scala.ScalaBundle;
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement;
 
 public class RenameElementQuickfix extends LocalQuickFixOnPsiElement implements RefactoringQuickFix {
@@ -49,7 +49,7 @@ public class RenameElementQuickfix extends LocalQuickFixOnPsiElement implements 
         PsiElement element = getElementToRefactor(previewDescriptor.getPsiElement());
         if (element instanceof ScNamedElement namedElement) {
             String what = UsageViewUtil.getType(element) + " '" + namedElement.name() + "'";
-            String message = RefactoringBundle.message("rename.0.and.its.usages.preview.text", what);
+            String message = ScalaBundle.message("rename.0.and.its.usages.preview.text", what);
             return new IntentionPreviewInfo.Html(HtmlChunk.text(message));
         }
         return IntentionPreviewInfo.EMPTY;

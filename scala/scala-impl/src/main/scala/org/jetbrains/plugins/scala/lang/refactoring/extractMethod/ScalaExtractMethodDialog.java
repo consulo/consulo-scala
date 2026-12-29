@@ -18,6 +18,7 @@ import consulo.ui.ex.awt.DialogWrapper;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
 import consulo.ui.layout.HorizontalLayout;
 import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.LabeledLayoutStyle;
 import consulo.ui.layout.TableLayout;
 import consulo.ui.layout.VerticalLayout;
 import consulo.util.lang.StringUtil;
@@ -147,9 +148,17 @@ public class ScalaExtractMethodDialog extends DialogWrapper {
 
     contentPane = VerticalLayout.create();
     contentPane.add(methodNamePanel);
-    contentPane.add(LabeledLayout.create(LocalizeValue.localizeTODO("Parameters"), TargetAWT.wrap(parameterTablePanel)));
+    contentPane.add(LabeledLayout.create(
+      LocalizeValue.localizeTODO("Parameters"),
+      TargetAWT.wrap(parameterTablePanel),
+      LabeledLayoutStyle.NO_INDENT
+    ));
     contentPane.add(HorizontalLayout.create().add(mySpecifyTypeChb).add(myLink));
-    contentPane.add(LabeledLayout.create(LocalizeValue.localizeTODO("Signature preview"), TargetAWT.wrap(mySignaturePreview)));
+    contentPane.add(LabeledLayout.create(
+      LocalizeValue.localizeTODO("Signature preview"),
+      TargetAWT.wrap(mySignaturePreview),
+      LabeledLayoutStyle.NO_INDENT
+    ));
   }
 
   @Override

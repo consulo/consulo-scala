@@ -1,17 +1,19 @@
 package org.jetbrains.plugins.scala.editor.autoimport
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.application.ApplicationBundle
-import consulo.configurable.{ApplicationConfigurable, SimpleConfigurableByProperties}
+import consulo.application.localize.ApplicationLocalize
+import consulo.configurable.{ApplicationConfigurable, Settings, SimpleConfigurableByProperties}
+import consulo.dataContext.DataManager
 import consulo.disposer.Disposable
-import consulo.java.impl.JavaBundle
 import consulo.language.editor.CodeInsightSettings
 import consulo.localize.LocalizeValue
 import consulo.ui.annotation.RequiredUIAccess
-import consulo.ui.layout.{LabeledLayout, VerticalLayout}
+import consulo.ui.layout.{HorizontalLayout, LabeledLayout, VerticalLayout}
+import consulo.ui.Space
 import consulo.ui.util.LabeledBuilder
-import consulo.ui.{CheckBox, ComboBox, Component, Label}
+import consulo.ui.{CheckBox, ComboBox, Component, Hyperlink, Label}
 import org.jetbrains.plugins.scala.ScalaBundle
+import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 
 /**
@@ -33,12 +35,12 @@ final class ScalaAutoImportOptionsProvider extends SimpleConfigurableByPropertie
     val root = VerticalLayout.create()
 
     val insertImports = ComboBox.builder[Integer]()
-      .add(Integer.valueOf(CodeInsightSettings.YES), LocalizeValue.of(ApplicationBundle.message("combobox.insert.imports.all")))
-      .add(Integer.valueOf(CodeInsightSettings.NO), LocalizeValue.of(ApplicationBundle.message("combobox.insert.imports.none")))
-      .add(Integer.valueOf(CodeInsightSettings.ASK), LocalizeValue.of(ApplicationBundle.message("combobox.insert.imports.ask")))
+      .add(Integer.valueOf(CodeInsightSettings.YES), ApplicationLocalize.comboboxInsertImportsAll())
+      .add(Integer.valueOf(CodeInsightSettings.NO), ApplicationLocalize.comboboxInsertImportsNone())
+      .add(Integer.valueOf(CodeInsightSettings.ASK), ApplicationLocalize.comboboxInsertImportsAsk())
       .build()
     propertyBuilder.add(insertImports, () => Integer.valueOf(as.ADD_IMPORTS_ON_PASTE), (value: Integer) => as.ADD_IMPORTS_ON_PASTE = value.intValue())
-    root.add(LabeledBuilder.sided(LocalizeValue.of(JavaBundle.message("combobox.paste.insert.imports")), insertImports))
+    root.add(LabeledBuilder.sided(ApplicationLocalize.comboboxPasteInsertImports(), insertImports))
 
     val popup = VerticalLayout.create()
     checkBox(popup, ScalaBundle.message("auto.import.show.popup.classes"), as.SHOW_IMPORT_POPUP_CLASSES, as.SHOW_IMPORT_POPUP_CLASSES = _)
@@ -54,10 +56,22 @@ final class ScalaAutoImportOptionsProvider extends SimpleConfigurableByPropertie
     root.add(LabeledLayout.create(LocalizeValue.of(ScalaBundle.message("auto.import.add.unambiguous.imports.on.the.fly.for")), onTheFly))
 
     checkBox(root, ScalaBundle.message("auto.import.optimize.imports.on.the.fly"), as.OPTIMIZE_IMPORTS_ON_THE_FLY, as.OPTIMIZE_IMPORTS_ON_THE_FLY = _)
-    // upstream: the comment is a link selecting the "Imports" tab of Scala code style settings
-    root.add(Label.create(LocalizeValue.of(ScalaBundle.message("auto.import.find.more.configuration.options"))))
+    root.add(createCodeStyleLink())
 
     root
+  }
+
+  @RequiredUIAccess
+  private def createCodeStyleLink(): Component = {
+    val line = HorizontalLayout.create(Space.SMALL)
+    line.add(Label.create(LocalizeValue.of(ScalaBundle.message("auto.import.find.more.configuration.options"))))
+    line.add(Hyperlink.create(LocalizeValue.of(ScalaBundle.message("auto.import.find.more.configuration.options.link")), _ => {
+      val settings = DataManager.getInstance().getDataContext(line).getData(Settings.KEY)
+      if (settings != null) {
+        settings.select(s"preferences.sourceCode.${ScalaLanguage.INSTANCE.getID}")
+      }
+    }))
+    line
   }
 
   override def getId: String = "editor.preferences.import.scala"

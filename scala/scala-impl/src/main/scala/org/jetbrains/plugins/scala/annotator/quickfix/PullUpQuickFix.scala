@@ -62,7 +62,7 @@ final class PullUpQuickFix private(member: ScMember, text: String) extends Abstr
         val targetsSupplier: Supplier[ju.Collection[ScTypeDefinition]] = () => ju.List.of(targets*)
         Application.get().getInstance(classOf[PsiTargetNavigationService])
           .newNavigator[ScTypeDefinition](targetsSupplier)
-          .title(LocalizeValue.localizeTODO("Choose super class")) // upstream: JavaBundle.message("choose.super.class.popup.title")
+          .title(LocalizeValue.of(ScalaBundle.message("choose.super.class.popup.title")))
           .processor(processor)
           .navigate(editor, project)
       }

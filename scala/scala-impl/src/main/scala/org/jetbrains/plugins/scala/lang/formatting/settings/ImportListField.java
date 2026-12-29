@@ -34,6 +34,7 @@ import consulo.ui.ex.toolbar.ToolbarDecoratorBuilder;
 import consulo.ui.ex.toolbar.ToolbarDecoratorBuilderFactory;
 import consulo.ui.ex.toolbar.UpMoveAction;
 import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.LabeledLayoutStyle;
 import consulo.ui.model.FlatDataModel;
 import consulo.ui.model.MutableFlatDataModel;
 import org.jetbrains.plugins.scala.settings.ScalaProjectSettingsUtil;
@@ -148,7 +149,7 @@ final class ImportListField implements CodeStyleField<List<String>> {
         else {
             builder.disableAction(UpMoveAction.class).disableAction(DownMoveAction.class);
         }
-        myComponent = LabeledLayout.create(title, builder.build());
+        myComponent = LabeledLayout.create(title, builder.build(), LabeledLayoutStyle.NO_INDENT);
     }
 
     private static LocalizeValue getText(Row row) {

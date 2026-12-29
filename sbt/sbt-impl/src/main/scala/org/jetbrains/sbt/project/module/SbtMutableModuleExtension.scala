@@ -5,7 +5,7 @@ import consulo.externalSystem.service.module.extension.ExternalSystemMutableModu
 import consulo.localize.LocalizeValue
 import consulo.module.content.layer.ModuleRootLayer
 import consulo.ui.annotation.RequiredUIAccess
-import consulo.ui.layout.{DockLayout, LabeledLayout, ScrollableLayout, VerticalLayout}
+import consulo.ui.layout.{DockLayout, LabeledLayout, LabeledLayoutStyle, ScrollableLayout, VerticalLayout}
 import consulo.ui.model.FlatDataModel
 import consulo.ui.util.FormBuilder
 import consulo.ui.{Component, Label, ListBox, Table}
@@ -38,8 +38,16 @@ class SbtMutableModuleExtension(id: String, moduleRootLayer: ModuleRootLayer)
     resolvers.addColumn[String](LocalizeValue.of(SbtBundle.message("sbt.settings.resolvers.url")), _.root)
 
     val lists = VerticalLayout.create()
-    lists.add(LabeledLayout.create(LocalizeValue.of(SbtBundle.message("sbt.settings.implicitImports")), ScrollableLayout.create(imports)))
-    lists.add(LabeledLayout.create(LocalizeValue.of(SbtBundle.message("sbt.settings.resolvers")), ScrollableLayout.create(resolvers)))
+    lists.add(LabeledLayout.create(
+      LocalizeValue.of(SbtBundle.message("sbt.settings.implicitImports")),
+      ScrollableLayout.create(imports),
+      LabeledLayoutStyle.NO_INDENT
+    ))
+    lists.add(LabeledLayout.create(
+      LocalizeValue.of(SbtBundle.message("sbt.settings.resolvers")),
+      ScrollableLayout.create(resolvers),
+      LabeledLayoutStyle.NO_INDENT
+    ))
 
     val layout = DockLayout.create()
     layout.top(versionForm.build())

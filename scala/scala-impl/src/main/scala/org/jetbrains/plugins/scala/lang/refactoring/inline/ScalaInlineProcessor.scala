@@ -1,6 +1,5 @@
 package org.jetbrains.plugins.scala.lang.refactoring.inline
 
-import consulo.java.impl.refactoring.JavaRefactoringBundle
 import consulo.document.Document
 import consulo.document.FileDocumentManager
 import consulo.module.UnloadedModuleDescription
@@ -8,6 +7,7 @@ import consulo.project.Project
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.{PsiElement, PsiFile, PsiReference}
 import consulo.language.editor.refactoring.{BaseRefactoringProcessor, RefactoringBundle}
+import consulo.language.editor.refactoring.localize.RefactoringLocalize
 import consulo.usage.{UsageInfo, UsageViewBundle, UsageViewDescriptor, UsageViewUtil}
 import org.jetbrains.annotations.Nls
 import org.jetbrains.plugins.scala.extensions.{&, inReadAction}
@@ -47,7 +47,7 @@ abstract class ScalaInlineProcessor(
       RefactoringBundle.message("comments.elements.header", UsageViewBundle.getOccurencesString(usagesCount, filesCount))
 
     override def getCodeReferencesText(usagesCount: Int, filesCount: Int): String =
-      JavaRefactoringBundle.message("invocations.to.be.inlined", UsageViewBundle.getReferencesString(usagesCount, filesCount))
+      RefactoringLocalize.invocationsToBeInlined(UsageViewBundle.getReferencesString(usagesCount, filesCount)).get()
 
     override def getProcessedElementsHeader: String = processedElementsUsageViewHeader
   }
