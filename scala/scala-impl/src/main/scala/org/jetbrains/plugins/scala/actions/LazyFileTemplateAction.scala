@@ -9,6 +9,8 @@ import consulo.project.Project
 import consulo.language.psi.PsiDirectory
 import org.jetbrains.annotations.Nls
 
+import java.util.concurrent.CompletableFuture
+
 
 /**
  * @param templateName name of the file template<br>
@@ -29,5 +31,6 @@ abstract class LazyFileTemplateAction(
 
   private lazy val template = FileTemplateManager.getDefaultInstance.getInternalTemplate(templateName)
 
-  override def getTemplate(project: Project, dir: PsiDirectory): FileTemplate = template
+  override def getTemplateAsync(project: Project, dir: PsiDirectory): CompletableFuture[FileTemplate] =
+    CompletableFuture.completedFuture(template)
 }

@@ -10,11 +10,13 @@ import consulo.fileTemplate.AttributesDefaults
 import consulo.ide.action.ui.CreateFromTemplateDialog
 import consulo.fileTemplate.{FileTemplate, FileTemplateManager}
 import consulo.ui.ex.action.{ActionUpdateThread, AnAction, AnActionEvent, AnActionWithSyncUpdate}
-import consulo.dataContext.DataContext
+import consulo.dataContext.{DataContext, DataManager}
 import consulo.language.editor.util.IdeView
 import consulo.module.Module
 import com.intellij.java.language.psi.JavaDirectoryService
-import consulo.language.psi.{PsiDirectory, PsiElement}
+import consulo.language.psi.PsiDirectory
+import consulo.logging.Logger
+import consulo.util.lang.ControlFlowException
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.icons.Icons
@@ -22,6 +24,8 @@ import org.jetbrains.plugins.scala.project._
 import org.jetbrains.plugins.scala.api.project._
 import org.jetbrains.plugins.scala.rt.project._
 import org.jetbrains.plugins.scala.shared.project._
+
+import java.util.concurrent.CompletableFuture
 
 /**
  * @see [[NewScalaFileAction]]
@@ -59,37 +63,50 @@ class NewPackageObjectAction extends LazyFileTemplateAction(
     new AttributesDefaults("package").withFixedName(true)
 
   override def getReplacedAction(selectedTemplate: FileTemplate): AnAction = event => {
-    val dataContext = event.getDataContext
+    // it is asked again after the directory is chosen
+    val dataContext = DataManager.getInstance().createAsyncDataContext(event.getDataContext)
 
-    for {
-      view           <- dataContext.getData(IdeView.KEY).toOption
-      dir            <- getTargetDirectory(dataContext, view).toOption
-      defaults        = getAttributesDefaults(dataContext)
-      createdElement <- createElement(selectedTemplate, dir, defaults)
-      _               = view.selectElement(createdElement, null)
-      file           <- createdElement.containingScalaFile
-      obj            <- file.typeDefinitions.headOption
-    } moveCaretAfterNameIdentifier(obj)
+    for (view <- dataContext.getData(IdeView.KEY).toOption) {
+      getTargetDirectoryAsync(dataContext, view)
+        .thenCompose[Void](directory =>
+          if (directory == null) CompletableFuture.completedFuture[Void](null)
+          else createElement(selectedTemplate, directory, dataContext, view)
+        )
+        .whenComplete { (_, error) =>
+          // a cancelled dialog is a control flow exception
+          if (error != null && !ControlFlowException.isControlFlow(error)) {
+            NewPackageObjectAction.LOG.error(error)
+          }
+        }
+    }
   }
 
   private def createElement(
     selectedTemplate: FileTemplate,
     directory: PsiDirectory,
-    defaults: AttributesDefaults
-  ): Option[PsiElement] = {
+    dataContext: DataContext,
+    view: IdeView
+  ): CompletableFuture[Void] = {
     val project = directory.getProject
     FileTemplateManager.getInstance(project).addRecentName(selectedTemplate.getName)
-    val properties = if (defaults != null) defaults.getDefaultProperties else null
-    val dialog = new CreateFromTemplateDialog(directory, selectedTemplate, defaults, properties)
-    val createdElement = dialog.create()
-    ScalaFileTemplateUtil.removeBracesIfIndentationBasedSyntaxIsEnabled(project, directory, createdElement.getContainingFile)
-    if (createdElement != null) {
-      elementCreated(dialog, createdElement)
-      Some(createdElement)
-    } else None
+    val defaults = getAttributesDefaults(dataContext)
+    CreateFromTemplateDialog
+      .createAsync(directory, selectedTemplate, defaults, defaults.getDefaultProperties)
+      .thenAccept { result =>
+        val createdElement = result.element
+        ScalaFileTemplateUtil.removeBracesIfIndentationBasedSyntaxIsEnabled(project, directory, createdElement.getContainingFile)
+        elementCreated(createdElement, result.enteredAttributes)
+        view.selectElement(createdElement, null)
+        for {
+          file <- createdElement.containingScalaFile
+          obj  <- file.typeDefinitions.headOption
+        } moveCaretAfterNameIdentifier(obj)
+      }
   }
 }
 
 object NewPackageObjectAction {
+  private val LOG: Logger = Logger.getInstance(classOf[NewPackageObjectAction])
+
   val ID: String = "Scala.NewPackageObject"
 }

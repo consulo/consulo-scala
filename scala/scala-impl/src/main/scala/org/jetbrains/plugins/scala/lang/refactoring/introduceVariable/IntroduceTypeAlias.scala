@@ -321,7 +321,7 @@ trait IntroduceTypeAlias {
     }
 
     val packageObject: ScTypeDefinition =
-      ScalaDirectoryService.createClassFromTemplate(newDir, newDirectoryName, "Package Object", askToDefineVariables = false)
+      ScalaDirectoryService.createClassFromTemplate(newDir, newDirectoryName, "Package Object")
         .asInstanceOf[ScTypeDefinition]
 
     getChildOfType(getChildOfType(packageObject, classOf[ScExtendsBlock]), classOf[ScTemplateBody])

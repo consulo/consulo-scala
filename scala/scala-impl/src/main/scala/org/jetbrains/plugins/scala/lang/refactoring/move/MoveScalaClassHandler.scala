@@ -69,7 +69,7 @@ final class MoveScalaClassHandler extends MoveClassHandler {
                 case _: ScObject => SCALA_OBJECT
               }
 
-              val created = ScalaDirectoryService.createClassFromTemplate(directory, definition.name, template, askToDefineVariables = false)
+              val created = ScalaDirectoryService.createClassFromTemplate(directory, definition.name, template)
               if (definition.getDocComment == null) {
                 created.getDocComment match {
                   case null =>

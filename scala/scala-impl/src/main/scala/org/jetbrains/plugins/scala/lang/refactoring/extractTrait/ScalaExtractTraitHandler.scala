@@ -180,7 +180,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
         if (pckg == null || pckg.getDirectories.isEmpty) throw new IllegalArgumentException("Cannot find directory for new trait")
         else pckg.getDirectories()(0)
       }
-    ScalaDirectoryService.createClassFromTemplate(dir, name, "Scala Trait", askToDefineVariables = false).asInstanceOf[ScTrait]
+    ScalaDirectoryService.createClassFromTemplate(dir, name, "Scala Trait").asInstanceOf[ScTrait]
   }
 
   private class ExtractInfo(val clazz: ScTemplateDefinition, val memberInfos: Seq[ScalaExtractMemberInfo]) {

@@ -193,7 +193,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
   }
 
   private def createClassInDirectory(directory: PsiDirectory)(editor: Editor): Unit = {
-    val clazz = ScalaDirectoryService.createClassFromTemplate(directory, name, kind.templateName, askToDefineVariables = false)
+    val clazz = ScalaDirectoryService.createClassFromTemplate(directory, name, kind.templateName)
     afterCreationWork(clazz.asInstanceOf[ScTypeDefinition])(editor)
   }
 
