@@ -6,9 +6,10 @@ import consulo.annotation.component.ActionRef
 
 import consulo.localize.LocalizeValue
 import consulo.application.CommonBundle
+import consulo.disposer.Disposable
 import consulo.language.editor.scope.AnalysisScope
 import consulo.language.editor.impl.action.BaseAnalysisAction
-import consulo.language.editor.ui.awt.scope.BaseAnalysisActionDialog
+import consulo.language.editor.ui.scope.BaseAnalysisActionDialog
 import consulo.execution.executor.DefaultRunExecutor
 import consulo.execution.runner.ExecutionEnvironmentBuilder
 import consulo.execution.ui.awt.ExecutionErrorDialog
@@ -54,7 +55,12 @@ class ScaladocAction extends BaseAnalysisAction(
 
   // upstream: getAdditionalActionSettings returning a Swing component
   @RequiredUIAccess
-  override protected def extendMainLayout(dialog: BaseAnalysisActionDialog, layout: VerticalLayout, project: Project): Unit = {
+  override protected def extendMainLayout(
+    dialog: BaseAnalysisActionDialog,
+    layout: VerticalLayout,
+    project: Project,
+    uiDisposable: Disposable
+  ): Unit = {
     configurationDialog = new ScaladocConsoleRunConfigurationForm(project)
     configurationDialog.getOutputDirChooser.addValueListener(_ => updateAvailability(dialog))
     updateAvailability(dialog)
