@@ -1,14 +1,19 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.comprehension
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInsight.intention.elementAndTouchingPrevElement
@@ -20,13 +25,25 @@ import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ConvertToCurlyBracesIntention", fileExtensions = Array("scala"), categories = Array("Scala", "for comprehension"))
-class ConvertToCurlyBracesIntention extends PsiElementBaseIntentionAction with DumbAware {
-  def getFamilyName: String = ScalaBundle.message("family.name.convert.to.curly.braces")
+class ConvertToCurlyBracesIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.ConvertToCurlyBracesIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupForComprehension())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.convertToCurlyBracesDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.convertToCurlyBracesBefore(), ScalaIntentionLocalize.convertToCurlyBracesAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.convert.to.curly.braces"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) getName else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean = {
     elementAndTouchingPrevElement(editor, element).exists {
       case e @ Parent(_: ScFor) =>
         List(ScalaTokenTypes.tLPARENTHESIS, ScalaTokenTypes.tRPARENTHESIS).contains(e.getNode.getElementType) &&
@@ -35,7 +52,9 @@ class ConvertToCurlyBracesIntention extends PsiElementBaseIntentionAction with D
     }
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     implicit val ctx: ProjectContext = project
 
     val statement = elementAndTouchingPrevElement(editor, element)

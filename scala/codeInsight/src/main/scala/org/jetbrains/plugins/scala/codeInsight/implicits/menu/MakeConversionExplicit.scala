@@ -25,7 +25,7 @@ class MakeConversionExplicit extends AnAction(
     val inlay = model.getElementAt(MouseHandler.mousePressLocation)
     val element = ImplicitHint.elementOf(inlay)
 
-    new MakeImplicitConversionExplicit().invoke(e.getData(CommonDataKeys.PROJECT), editor, element)
+    MakeImplicitConversionExplicit.makeExplicit(element)(using e.getData(CommonDataKeys.PROJECT), editor)
 
     val prefixAndSuffixInlays =
       if (inlay == null) Seq()

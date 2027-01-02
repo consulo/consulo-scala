@@ -1,13 +1,18 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.expression
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.typeChecking._
@@ -15,17 +20,28 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScGenericCall, ScIf}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ReplaceTypeCheckWithMatchIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Expressions"))
-final class ReplaceTypeCheckWithMatchIntention extends PsiElementBaseIntentionAction {
-
+final class ReplaceTypeCheckWithMatchIntention extends ElementIntentionTool {
   import ReplaceTypeCheckWithMatchIntention.instanceOfCall
   import TypeCheckCanBeMatchInspection.replaceTypeCheckWithMatch
 
-  def getFamilyName: String = ScalaBundle.message("family.name.replace.type.check.with.pattern.matching")
+  override def getId: String = "scala.ReplaceTypeCheckWithMatchIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupExpressions())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.replaceTypeCheckWithMatchDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.replaceTypeCheckWithMatchBefore(), ScalaIntentionLocalize.replaceTypeCheckWithMatchAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.replace.type.check.with.pattern.matching"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) getName else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean =
     instanceOfCall(element).exists { case (iioCall, _) =>
       val offset = editor.getCaretModel.getOffset
 
@@ -33,10 +49,12 @@ final class ReplaceTypeCheckWithMatchIntention extends PsiElementBaseIntentionAc
       offset >= range.getStartOffset && offset <= range.getEndOffset
     }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit =
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
     instanceOfCall(element).foreach { case (iioCall, ifStmt) =>
       replaceTypeCheckWithMatch(iioCall, ifStmt, onlyFirst = false)(using project)
     }
+  }
 }
 
 object ReplaceTypeCheckWithMatchIntention {

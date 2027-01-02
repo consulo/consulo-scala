@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.editor.documentationProvider
 
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.annotation.HighlightSeverity
-import consulo.language.editor.intention.IntentionAction
 import consulo.colorScheme.{EditorColorsManager, EditorColorsScheme, TextAttributesKey}
 import consulo.colorScheme.TextAttributes
 import consulo.document.util.TextRange
@@ -51,7 +51,7 @@ object ElementRenderer {
         range: TextRange,
         message: String,
         enforcedAttributes: TextAttributesKey,
-        fixes: Seq[IntentionAction]
+        fixes: Seq[LocalQuickFix]
       ): Option[(TextRange, TextAttributesKey)] =
         Option(enforcedAttributes).map(range -> _)
     }

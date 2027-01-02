@@ -3,15 +3,19 @@ package codeInsight
 package intention
 package booleans
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.document.util.TextRange
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement}
@@ -23,32 +27,45 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createEx
 import scala.annotation.tailrec
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ReplaceEqualsOrEqualityInMethodCallExprIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Boolean"))
-final class ReplaceEqualsOrEqualityInMethodCallExprIntention extends PsiElementBaseIntentionAction with DumbAware {
-
+final class ReplaceEqualsOrEqualityInMethodCallExprIntention extends ElementIntentionTool with DumbAware {
   import ReplaceEqualsOrEqualityInMethodCallExprIntention._
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
-    val methodCallExpr: ScMethodCall = PsiTreeUtil.getParentOfType(element, classOf[ScMethodCall], false)
-    if (methodCallExpr == null) return false
+  override def getId: String = "scala.ReplaceEqualsOrEqualityInMethodCallExprIntention"
 
-    if (!methodCallExpr.getInvokedExpr.is[ScReferenceExpression]) return false
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupBoolean())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.replaceEqualsOrEqualityInMethodCallExprDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.replaceEqualsOrEqualityInMethodCallExprBefore(), ScalaIntentionLocalize.replaceEqualsOrEqualityInMethodCallExprAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.replace.equals.or.equality.in.method.call.expression"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue = {
+    val editor = context.editor
+    val methodCallExpr: ScMethodCall = PsiTreeUtil.getParentOfType(element, classOf[ScMethodCall], false)
+    if (methodCallExpr == null) return null
+
+    if (!methodCallExpr.getInvokedExpr.is[ScReferenceExpression]) return null
 
     val invokedExpression: ScReferenceExpression = methodCallExpr.getInvokedExpr.asInstanceOf[ScReferenceExpression]
 
     val oper = invokedExpression.nameId.getText
-    if (!replaceOper.contains(oper)) return false
+    if (!replaceOper.contains(oper)) return null
 
     val range: TextRange = invokedExpression.nameId.getTextRange
     val offset = editor.getCaretModel.getOffset
-    if (range.getStartOffset > offset || range.getEndOffset < offset) return false
+    if (range.getStartOffset > offset || range.getEndOffset < offset) return null
 
-    setText(LocalizeValue.of(ScalaCodeInsightBundle.message("replace.operator.with.replacement", oper, replaceOper(oper))))
-
-    invokedExpression.isQualified
+    if (invokedExpression.isQualified) LocalizeValue.of(ScalaCodeInsightBundle.message("replace.operator.with.replacement", oper, replaceOper(oper))) else null
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     val methodCallExpr: ScMethodCall = PsiTreeUtil.getParentOfType(element, classOf[ScMethodCall], false)
     if (methodCallExpr == null || !methodCallExpr.isValid) return
 
@@ -66,8 +83,6 @@ final class ReplaceEqualsOrEqualityInMethodCallExprIntention extends PsiElementB
       PsiDocumentManager.getInstance(project).commitDocument(editor.getDocument)
     }
   }
-
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.replace.equals.or.equality.in.method.call.expression")
 }
 
 object ReplaceEqualsOrEqualityInMethodCallExprIntention {

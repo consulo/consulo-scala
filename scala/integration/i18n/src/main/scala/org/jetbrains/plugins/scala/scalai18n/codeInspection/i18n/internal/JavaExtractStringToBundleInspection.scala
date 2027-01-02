@@ -4,10 +4,17 @@ package codeInspection
 package i18n
 package internal
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import consulo.language.editor.intention.IntentionContext
+import com.intellij.java.language.JavaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.IntentionExample
+import consulo.localize.LocalizeValue
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import com.intellij.java.language.psi.{JavaPsiFacade, PsiBinaryExpression, PsiExpression, PsiImportHolder, PsiJavaFile, PsiLiteralExpression}
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
-import consulo.language.psi.{PsiElement, PsiFile}
+import consulo.language.psi.PsiElement
 import consulo.language.psi.scope.GlobalSearchScope
 import org.jetbrains.plugins.scala.codeInsight.intention.AbstractIntention
 import org.jetbrains.plugins.scala.extensions._
@@ -19,7 +26,6 @@ import scala.annotation.tailrec
 
 //noinspection ScalaExtractStringToBundle
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.JavaExtractStringToBundleInspection", fileExtensions = Array("java"), categories = Array("Scala", "Internal"))
 class JavaExtractStringToBundleInspection extends AbstractIntention(
   "Extract to Bundle",
   "Extract Java String to Intellj Bundle"
@@ -45,13 +51,23 @@ class JavaExtractStringToBundleInspection extends AbstractIntention(
       }
   }
 ) {
+  override def getId: String = "scala.JavaExtractStringToBundleInspection"
+
+  override def getLanguage: Language = JavaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupInternal())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.javaExtractStringToBundleDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.javaExtractStringToBundleBefore(), ScalaIntentionLocalize.javaExtractStringToBundleAfter())
+  )
+
   override def startInWriteAction = false
 
   // Only show in our project
-  override def checkFile(file: PsiFile): Boolean =
-    super.checkFile(file) && (
-      ScalaI18nInternalInspection.isEnabledIn(file.getProject)
-    )
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (ScalaI18nInternalInspection.isEnabledIn(context.project)) super.getFixName(context, element) else null
 }
 
 object JavaExtractStringToBundleInspection {

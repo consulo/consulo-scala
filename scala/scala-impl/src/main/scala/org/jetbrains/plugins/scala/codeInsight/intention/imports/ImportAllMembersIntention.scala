@@ -1,12 +1,16 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.imports
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.scope.LocalSearchScope
 import consulo.language.psi.search.ReferencesSearch
 import consulo.language.psi.util.PsiTreeUtil
@@ -20,20 +24,30 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportExpr
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ImportAllMembersIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Import"))
-class ImportAllMembersIntention extends PsiElementBaseIntentionAction {
-  def getFamilyName: String = ScalaBundle.message("family.name.import.all.members")
+class ImportAllMembersIntention extends ElementIntentionTool {
+  override def getId: String = "scala.ImportAllMembersIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = element.getParent match {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupImport())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.importAllMembersDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.importAllMembersBefore(), ScalaIntentionLocalize.importAllMembersAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.import.all.members"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue = element.getParent match {
     case qualAtCaret: ScReference =>
-      setText(LocalizeValue.of(ScalaBundle.message("import.all.members.of.reference", qualAtCaret.refName)))
-      checkQualifier(qualAtCaret)
+      if (checkQualifier(qualAtCaret)) LocalizeValue.of(ScalaBundle.message("import.all.members.of.reference", qualAtCaret.refName)) else null
     case _ =>
-      false
+      null
   }
 
-
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
 
     case class RefWithUsage(ref: ScReference, named: PsiNamedElement)
 

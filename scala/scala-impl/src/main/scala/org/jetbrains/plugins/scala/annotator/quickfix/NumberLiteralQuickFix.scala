@@ -1,13 +1,11 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project
-import consulo.language.psi.PsiFile
 import consulo.language.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.annotator.{Bin, Hex, Oct}
@@ -18,25 +16,20 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, api}
 
 sealed abstract class NumberLiteralQuickFix[L <: Numeric](private val literal: L)
-  extends IntentionAction
+  extends LocalQuickFix
     with DumbAware {
   protected def transformText(text: String): String
 
-  final def getFamilyName: String = ScalaBundle.message("numeric.literal.family")
-
-  override final def isAvailable(project: Project,
-                                 editor: Editor,
-                                 file: PsiFile): Boolean =
+  override final def isAvailable(descriptor: ProblemDescriptor): Boolean =
     literal.isValid
 
-  override final def invoke(project: Project,
-                            editor: Editor,
-                            file: PsiFile): Unit =
+  override final def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
     if (literal.isValid) replaceLiteral(literal)
 
   override final def startInWriteAction: Boolean = true
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
+    val file = previewDescriptor.getFile
     replaceLiteral(PsiTreeUtil.findSameElementInCopy(literal, file))
     IntentionPreviewInfo.DIFF
   }
@@ -51,9 +44,9 @@ sealed abstract class NumberLiteralQuickFix[L <: Numeric](private val literal: L
 
 object NumberLiteralQuickFix {
 
-  final class ConvertToLong(literal: ScIntegerLiteral) extends NumberLiteralQuickFix(literal) with SyntheticIntentionAction {
+  final class ConvertToLong(literal: ScIntegerLiteral) extends NumberLiteralQuickFix(literal) {
 
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.to.long.fix"))
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.to.long.fix"))
 
     override protected def transformText(text: String): String =
       ConvertToLong.transformText(text)
@@ -80,9 +73,9 @@ object NumberLiteralQuickFix {
   }
 
   final class ConvertOctToHex(literal: Numeric,
-                              isLong: Boolean) extends NumberLiteralQuickFix(literal) with SyntheticIntentionAction {
+                              isLong: Boolean) extends NumberLiteralQuickFix(literal) {
 
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.octal.to.hex.fix"))
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.octal.to.hex.fix"))
 
     override protected def transformText(text: String): String =
       Oct.to(Hex)(text, isLong) match {
@@ -92,9 +85,9 @@ object NumberLiteralQuickFix {
   }
 
   final class ConvertBinaryToHex(literal: Numeric,
-                                 isLong: Boolean) extends NumberLiteralQuickFix(literal) with SyntheticIntentionAction {
+                                 isLong: Boolean) extends NumberLiteralQuickFix(literal) {
 
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.binary.to.hex.fix"))
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.binary.to.hex.fix"))
 
     override protected def transformText(text: String): String =
       Bin.to(Hex)(text, isLong) match {
@@ -103,9 +96,9 @@ object NumberLiteralQuickFix {
       }
   }
 
-  final class ConvertMarker(literal: ScLongLiteral) extends NumberLiteralQuickFix(literal) with SyntheticIntentionAction {
+  final class ConvertMarker(literal: ScLongLiteral) extends NumberLiteralQuickFix(literal) {
 
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("lowercase.long.marker.fix"))
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("lowercase.long.marker.fix"))
 
     override protected def transformText(text: String): String =
       ConvertToLong.transformText(text.dropRight(1))

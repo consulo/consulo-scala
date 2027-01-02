@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.autoImport.quickFix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.localize.LocalizeValue
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.inspection.PriorityAction
 import consulo.codeEditor.Editor
 import consulo.project.Project
@@ -33,7 +32,7 @@ import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 import scala.jdk.CollectionConverters._
 
 private class ScalaImportGlobalMemberFix(computation: MemberToImportComputation,
-                                         ref: ScReferenceExpression) extends ScalaImportElementFix[MemberToImport](ref) with SyntheticIntentionAction {
+                                         ref: ScReferenceExpression) extends ScalaImportElementFix[MemberToImport](ref) {
 
   override def createAddImportAction(editor: Editor): ScalaAddImportAction[?, ?] =
     ScalaAddImportAction(editor, ref, elements)
@@ -46,20 +45,18 @@ private class ScalaImportGlobalMemberFix(computation: MemberToImportComputation,
       computation.hasCompatible &&
       ScalaApplicationSettings.getInstance().SHOW_IMPORT_POPUP_STATIC_METHODS
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getName: LocalizeValue = LocalizeValue.of(textString)
 
   private def textString: String = elements match {
     case Seq(element) => ScalaBundle.message("import.with", element.qualifiedName)
     case _            => ScalaBundle.message("import.something")
   }
 
-  def getFamilyName: String = ScalaBundle.message("import.global.member")
-
   override protected def findElementsToImport(): Seq[MemberToImport] = computation.forImportWithoutPrefix
 }
 
 private class ScalaImportGlobalMemberWithPrefixFix(computation: MemberToImportComputation,
-                                                   ref: ScReferenceExpression) extends ScalaImportElementFix[MemberToImport](ref) with SyntheticIntentionAction {
+                                                   ref: ScReferenceExpression) extends ScalaImportElementFix[MemberToImport](ref) {
   override def createAddImportAction(editor: Editor): ScalaAddImportAction[?, ?] =
     ScalaAddImportAction.importWithPrefix(editor, elements, ref)
 
@@ -69,15 +66,12 @@ private class ScalaImportGlobalMemberWithPrefixFix(computation: MemberToImportCo
 
   override def getPriority: PriorityAction.Priority = PriorityAction.Priority.HIGH
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getName: LocalizeValue = LocalizeValue.of(textString)
 
   private def textString: String = elements match {
     case Seq(elem) => ScalaBundle.message("import.as", elem.owner.name + "." + elem.name)
     case _         => ScalaBundle.message("import.with.prefix.ellipsis")
   }
-
-  def getFamilyName: String =
-    ScalaBundle.message("import.with.prefix")
 
   override protected def findElementsToImport(): Seq[MemberToImport] = computation.forImportWithPrefix
 }
@@ -154,7 +148,7 @@ private class MemberToImportComputation(ref: ScReferenceExpression) {
 
 object ScalaImportGlobalMemberFix {
 
-  private[quickFix] def create(ref: ScReferenceExpression): Seq[IntentionAction] = {
+  private[quickFix] def create(ref: ScReferenceExpression): Seq[LocalQuickFix] = {
     val computation = new MemberToImportComputation(ref)
     Seq(new ScalaImportGlobalMemberFix(computation, ref), new ScalaImportGlobalMemberWithPrefixFix(computation, ref))
   }
@@ -172,7 +166,7 @@ object ScalaImportGlobalMemberFix {
 final class ScalaImportGlobalMemberFixProvider extends UnresolvedReferenceFixProvider {
   import ScalaImportGlobalMemberFix._
 
-  override def fixesFor(reference: ScReference): Seq[IntentionAction] =
+  override def fixesFor(reference: ScReference): Seq[LocalQuickFix] =
     reference match {
       case refExpr: ScReferenceExpression if !refExpr.isQualified => ScalaImportGlobalMemberFix.create(refExpr)
       case _ => Nil

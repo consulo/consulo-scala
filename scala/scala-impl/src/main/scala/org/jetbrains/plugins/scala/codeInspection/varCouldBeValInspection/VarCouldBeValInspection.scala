@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.codeInspection.varCouldBeValInspection
 
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.codeEditor.CodeInsightColors
 import consulo.colorScheme.TextAttributesKey
 import consulo.annotation.component.ExtensionImpl
@@ -9,7 +10,6 @@ import org.jetbrains.plugins.scala.api.ScalaLanguage
 
 import consulo.localize.LocalizeValue
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.search.ReferencesSearch
@@ -59,7 +59,7 @@ object VarCouldBeValInspection {
 
   val ID: String = "VarCouldBeVal"
 
-  class VarToValFix(variable: ScVariableDefinition) extends LocalQuickFixAndIntentionActionOnPsiElement(variable) {
+  class VarToValFix(variable: ScVariableDefinition) extends EditorQuickFixOnPsiElement(variable) {
     override def invoke(project: Project, file: PsiFile, editor: Editor, startElement: PsiElement, endElement: PsiElement): Unit =
       startElement match {
         case variable: ScVariableDefinition =>
@@ -73,7 +73,6 @@ object VarCouldBeValInspection {
 
     override def getText: LocalizeValue = LocalizeValue.of(ScalaInspectionBundle.message("convert.var.to.val"))
 
-    def getFamilyName: String = getText.get
   }
 
   private def hasNoWriteUsagesOnTheFly(element: ScBindingPattern): Boolean = {

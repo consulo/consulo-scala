@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.PsiFile
 import consulo.language.psi.util.PsiTreeUtil
@@ -16,19 +15,17 @@ import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.api.ParameterizedType
 import org.jetbrains.plugins.scala.lang.psi.types.result.TypeResult
 
-final class WrapInOptionQuickFix(expr: ScExpression, expectedType: TypeResult, exprType: TypeResult) extends SyntheticIntentionAction {
+final class WrapInOptionQuickFix(expr: ScExpression, expectedType: TypeResult, exprType: TypeResult) extends LocalQuickFix {
 
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("wrap.in.option.hint"))
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("wrap.in.option.hint"))
 
-  def getFamilyName: String = ScalaBundle.message("wrap.in.option.name")
-
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
     implicit val context: Context = Context(expr)
 
     WrapInOptionQuickFix.isAvailable(expectedType, exprType)
   }
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
     if (expr.isValid) {
       val newText = "Option(" + expr.getText + ")"
       expr.replaceExpression(createExpressionFromText(newText, expr)(using expr.getManager), removeParenthesis = true)

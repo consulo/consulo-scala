@@ -3,15 +3,20 @@ package codeInsight
 package intention
 package controlFlow
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement}
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
@@ -20,10 +25,25 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScWhile
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ReplaceWhileWithDoWhileIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Control flow"))
-final class ReplaceWhileWithDoWhileIntention extends PsiElementBaseIntentionAction with DumbAware {
+final class ReplaceWhileWithDoWhileIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.ReplaceWhileWithDoWhileIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupControlFlow())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.replaceWhileWithDoWhileDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.replaceWhileWithDoWhileBefore(), ScalaIntentionLocalize.replaceWhileWithDoWhileAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.replace.while.with.do.while"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) getName else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean = {
     if (element.isInScala3File) return false
 
     val result =
@@ -39,7 +59,9 @@ final class ReplaceWhileWithDoWhileIntention extends PsiElementBaseIntentionActi
     result.contains(true)
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     val whileStmt: ScWhile = PsiTreeUtil.getParentOfType(element, classOf[ScWhile])
     if (whileStmt == null || !whileStmt.isValid) return
 
@@ -60,8 +82,4 @@ final class ReplaceWhileWithDoWhileIntention extends PsiElementBaseIntentionActi
       }
     }
   }
-
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.replace.while.with.do.while")
-
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
 }

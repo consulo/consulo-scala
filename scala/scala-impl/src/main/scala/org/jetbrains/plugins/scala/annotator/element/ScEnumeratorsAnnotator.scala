@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
@@ -26,18 +25,14 @@ object ScEnumeratorsAnnotator extends ElementAnnotator[ScEnumerators] with DumbA
   }
 
   private final class RemoveErrorSemicolonIntentionAction(enumerators: ScEnumerators)
-    extends SyntheticIntentionAction
+    extends LocalQuickFix
       with DumbAware {
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("remove.all.erroneous.semicolons.from.forexpression"))
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("remove.all.erroneous.semicolons.from.forexpression"))
 
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = true
-
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
       findErroneousSemicolons(enumerators).foreach(_.delete())
 
     override def startInWriteAction(): Boolean = true
-
-    def getFamilyName: String = ScalaBundle.message("remove.all.erroneous.semicolons.from.forexpression")
 
     override def getFileModifierForPreview(target: PsiFile): FileModifier =
       new RemoveErrorSemicolonIntentionAction(PsiTreeUtil.findSameElementInCopy(enumerators, target))

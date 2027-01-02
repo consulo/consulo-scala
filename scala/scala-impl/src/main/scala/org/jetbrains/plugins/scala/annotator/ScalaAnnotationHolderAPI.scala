@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.inspection.ProblemHighlightType
 import consulo.language.editor.annotation.HighlightSeverity
 import consulo.colorScheme.TextAttributes
@@ -17,7 +17,7 @@ trait ScalaAnnotationHolderAPI {
   final def createErrorAnnotation(range: TextRange,
                                   message: String,
                                   highlightType: ProblemHighlightType,
-                                  fixes: Iterable[IntentionAction]): Unit = {
+                                  fixes: Iterable[LocalQuickFix]): Unit = {
     val builder = newAnnotation(HighlightSeverity.ERROR, message: String)
       .range(range)
       .highlightType(highlightType)
@@ -30,28 +30,28 @@ trait ScalaAnnotationHolderAPI {
   final def createErrorAnnotation(element: PsiElement,
                                   message: String,
                                   highlightType: ProblemHighlightType = ProblemHighlightType.GENERIC_ERROR,
-                                  fixes: Iterable[IntentionAction] = Nil): Unit =
+                                  fixes: Iterable[LocalQuickFix] = Nil): Unit =
     createErrorAnnotation(element.getTextRange, message, highlightType, fixes)
 
 
   final def createErrorAnnotation(element: PsiElement,
                                   message: String,
-                                  fix: IntentionAction): Unit =
+                                  fix: LocalQuickFix): Unit =
     createErrorAnnotation(element.getTextRange, message, ProblemHighlightType.GENERIC_ERROR, Some(fix))
 
   final def createErrorAnnotation(range: TextRange,
                                   message: String,
-                                  fixes: Iterable[IntentionAction]): Unit =
+                                  fixes: Iterable[LocalQuickFix]): Unit =
     createErrorAnnotation(range, message, ProblemHighlightType.GENERIC_ERROR, fixes)
 
   final def createErrorAnnotation(element: PsiElement,
                                   message: String,
-                                  fixes: Iterable[IntentionAction]): Unit =
+                                  fixes: Iterable[LocalQuickFix]): Unit =
     createErrorAnnotation(element, message, ProblemHighlightType.GENERIC_ERROR, fixes)
 
   final def createErrorAnnotation(range: TextRange,
                                   message: String,
-                                  fix: IntentionAction): Unit =
+                                  fix: LocalQuickFix): Unit =
     createErrorAnnotation(range, message, ProblemHighlightType.GENERIC_ERROR, Some(fix))
 
   final def createErrorAnnotation(range: TextRange,
@@ -61,7 +61,7 @@ trait ScalaAnnotationHolderAPI {
   final def createWarningAnnotation(range: TextRange,
                                     message: String,
                                     highlightType: ProblemHighlightType,
-                                    fixes: Iterable[IntentionAction]): Unit = {
+                                    fixes: Iterable[LocalQuickFix]): Unit = {
     val builder = newAnnotation(HighlightSeverity.WARNING, message: String)
       .range(range)
       .highlightType(highlightType)
@@ -75,25 +75,25 @@ trait ScalaAnnotationHolderAPI {
   final def createWarningAnnotation(element: PsiElement,
                                     message: String,
                                     highlightType: ProblemHighlightType = ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-                                    fixes: Iterable[IntentionAction] = Nil): Unit =
+                                    fixes: Iterable[LocalQuickFix] = Nil): Unit =
     createWarningAnnotation(element.getTextRange, message, highlightType, fixes)
 
   final def createWarningAnnotation(element: PsiElement,
                                     message: String,
                                     highlightType: ProblemHighlightType,
-                                    fix: IntentionAction): Unit =
+                                    fix: LocalQuickFix): Unit =
     createWarningAnnotation(element.getTextRange, message, highlightType, Some(fix))
 
   final def createWarningAnnotation(element: PsiElement,
                                     message: String,
-                                    fix: IntentionAction): Unit =
+                                    fix: LocalQuickFix): Unit =
     createWarningAnnotation(element.getTextRange, message, ProblemHighlightType.GENERIC_ERROR_OR_WARNING, Some(fix))
 
 
   final def createInfoAnnotation(range: TextRange,
                                  message: String,
                                  enforcedAttributes: Option[TextAttributes],
-                                 fixes: Iterable[IntentionAction]): Unit = {
+                                 fixes: Iterable[LocalQuickFix]): Unit = {
     val builder = newAnnotation(HighlightSeverity.INFORMATION, message: String)
       .range(range)
     for (fix <- fixes) {

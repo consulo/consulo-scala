@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiElement, PsiFile}
@@ -12,13 +11,11 @@ import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder
 
 final class ImportNamedTypeArgumentsFeatureFlagQuickFix(element: PsiElement)
-  extends SyntheticIntentionAction {
+  extends LocalQuickFix {
 
-  override def getText: LocalizeValue = LocalizeValue.of(ImportNamedTypeArgumentsFeatureFlagQuickFix.Text)
+  override def getName: LocalizeValue = LocalizeValue.of(ImportNamedTypeArgumentsFeatureFlagQuickFix.Text)
 
-  def getFamilyName: String = getText.get
-
-  override def invoke(project: Project, editor: Editor, psiFile: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
     val importsHolder = element.getContainingFile match {
       case holder: ScImportsHolder => holder
       case _                       => ScImportsHolder.forNewImportInsertion(element)
@@ -29,7 +26,7 @@ final class ImportNamedTypeArgumentsFeatureFlagQuickFix(element: PsiElement)
 
   override def startInWriteAction(): Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, psiFile: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     element != null && element.isValid
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =

@@ -1,15 +1,14 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.java.analysis.impl.localize.JavaQuickFixLocalize
 import consulo.language.editor.localize.CodeInsightLocalize
 import consulo.language.editor.refactoring.ImportOptimizer
 import consulo.localize.LocalizeValue
 import consulo.project.DumbService
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
-import consulo.language.editor.intention.{HighPriorityAction, IntentionAction, LowPriorityAction}
-import consulo.codeEditor.Editor
-import consulo.language.psi.PsiFile
+import consulo.language.editor.intention.{HighPriorityAction, LowPriorityAction}
 import consulo.fileEditor.util.FileContentUtil
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
@@ -21,12 +20,14 @@ import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 
 import scala.jdk.CollectionConverters._
 
-sealed abstract class ScalaOptimizeImportsFixBase extends IntentionAction {
+sealed abstract class ScalaOptimizeImportsFixBase extends LocalQuickFix {
 
   override final def startInWriteAction: Boolean = false
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    val file = descriptor.getFile
     file.hasScalaPsi
+  }
 
   /**
    * OptimizeImportsProcessor will select a suitable import optimizer, handling Play2 templates
@@ -34,7 +35,8 @@ sealed abstract class ScalaOptimizeImportsFixBase extends IntentionAction {
    * @param file Any parallel psi file
    */
   // upstream: new OptimizeImportsProcessor(project, file).run() (internal in Consulo)
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val file = descriptor.getFile
     if (DumbService.isDumb(project)) return
 
     val runnables = inReadAction {
@@ -49,42 +51,44 @@ sealed abstract class ScalaOptimizeImportsFixBase extends IntentionAction {
   }
 }
 
-final class ScalaOptimizeImportsFix extends ScalaOptimizeImportsFixBase with HighPriorityAction with SyntheticIntentionAction {
+final class ScalaOptimizeImportsFix extends ScalaOptimizeImportsFixBase with HighPriorityAction {
 
-  override def getText: LocalizeValue = JavaQuickFixLocalize.optimizeImportsFix()
+  override def getName: LocalizeValue = JavaQuickFixLocalize.optimizeImportsFix()
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 
-final class ScalaEnableOptimizeImportsOnTheFlyFix extends ScalaOptimizeImportsFixBase with SyntheticIntentionAction {
+final class ScalaEnableOptimizeImportsOnTheFlyFix extends ScalaOptimizeImportsFixBase {
 
-  override def getText: LocalizeValue = JavaQuickFixLocalize.enableOptimizeImportsOnTheFly()
+  override def getName: LocalizeValue = JavaQuickFixLocalize.enableOptimizeImportsOnTheFly()
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     !ScalaApplicationSettings.getInstance().OPTIMIZE_IMPORTS_ON_THE_FLY &&
-      super.isAvailable(project, editor, file)
+      super.isAvailable(descriptor)
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
     ScalaApplicationSettings.getInstance().OPTIMIZE_IMPORTS_ON_THE_FLY = true
-    super.invoke(project, editor, file)
+    super.applyFix(project, descriptor)
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }
 
-final class MarkImportAsAlwaysUsed(importText: String) extends SyntheticIntentionAction with LowPriorityAction {
+final class MarkImportAsAlwaysUsed(importText: String) extends LocalQuickFix with LowPriorityAction {
 
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaInspectionBundle.message("mark.import.as.always.used.in.this.project"))
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaInspectionBundle.message("mark.import.as.always.used.in.this.project"))
 
   override def startInWriteAction: Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    val project = descriptor.getProject
     importText.contains(".") && !ScalaCodeStyleSettings.getInstance(project).isAlwaysUsedImport(importText)
   }
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val file = descriptor.getFile
     val settings = ScalaCodeStyleSettings.getInstance(project)
     settings.values.set(ScalaCodeStyle.ALWAYS_USED_IMPORTS, (settings.getAlwaysUsedImports ++ Array(importText)).sorted.toList.asJava)
     // files parsed before have the old value
@@ -92,7 +96,7 @@ final class MarkImportAsAlwaysUsed(importText: String) extends SyntheticIntentio
     FileContentUtil.reparseFiles(project, Seq(file.getVirtualFile).asJava, true)
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
     val settings = ScalaCodeStyleSettings.getInstance(project)
     val updatedList: java.util.List[String] = (settings.getAlwaysUsedImports ++ Array(importText)).sorted.toList.asJava
     IntentionPreviewInfo.addListOption(updatedList, importText,

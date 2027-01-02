@@ -1,10 +1,10 @@
 package org.jetbrains.plugins.scala.compiler.highlighting.core
 
-import consulo.codeEditor.Editor
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.document.util.TextRange
 import consulo.document.{Document, RangeMarker}
 import consulo.language.codeStyle.CodeStyleManager
-import consulo.language.editor.intention.SyntheticIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.language.psi.PsiFile
 import consulo.localize.LocalizeValue
@@ -19,23 +19,29 @@ import scala.jdk.CollectionConverters.*
 private final class CompilerDiagnosticIntentionAction private (
   text: String,
   textEdits: Seq[(RangeMarker, String)]
-) extends SyntheticIntentionAction {
+) extends LocalQuickFix {
 
-  override def getText: LocalizeValue = LocalizeValue.of(text)
+  override def getName: LocalizeValue = LocalizeValue.of(text)
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    val project = descriptor.getProject
+    val editor = descriptor.getEditor
+    val file = descriptor.getFile
     !project.isDisposed && editor.getDocument.isWritable && file.isWritable && file.is[ScalaFile] &&
       textEdits.forall(_._1.isValid)
   }
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val editor = descriptor.getEditor
+    val file = descriptor.getFile
     val document = editor.getDocument
     applyDiagnostic(project, file, document, textEdits)
   }
 
   override def startInWriteAction(): Boolean = true
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
+    val file = previewDescriptor.getFile
     val document = file.getFileDocument
     val textEditCopies = textEdits.map { case (marker, text) =>
       val markerCopy = document.createRangeMarker(marker.getStartOffset, marker.getEndOffset)

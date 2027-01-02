@@ -1,11 +1,17 @@
 package org.jetbrains.plugins.scala.codeInsight.intention
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
@@ -25,16 +31,30 @@ import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
  * Jason Zaugg
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.AddBracesIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Expressions"))
-class AddBracesIntention extends PsiElementBaseIntentionAction with DumbAware {
-  def getFamilyName: String = ScalaBundle.message("family.name.add.braces")
+class AddBracesIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.AddBracesIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("add.braces.around.single.line.expression"))
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupExpressions())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.addBracesDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.addBracesBefore(), ScalaIntentionLocalize.addBracesAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.add.braces"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.project, context.editor, element)) LocalizeValue.of(ScalaBundle.message("add.braces.around.single.line.expression")) else null
+
+  private def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
     check(project, editor, element).isDefined && IntentionAvailabilityChecker.checkIntention(this, element)
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     if (element == null || !element.isValid) return
     check(project, editor, element) match {
       case Some(x) => x()

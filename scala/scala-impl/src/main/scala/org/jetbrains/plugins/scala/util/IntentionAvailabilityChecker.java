@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.util;
 
-import consulo.language.editor.intention.BaseIntentionAction;
+import consulo.language.editor.intention.IntentionTool;
 import consulo.annotation.component.ComponentScope;
 import consulo.annotation.component.ExtensionAPI;
 import consulo.language.editor.inspection.InspectionTool;
@@ -14,7 +14,7 @@ abstract public class IntentionAvailabilityChecker {
 
   private static final IntentionAvailabilityChecker defaultChecker = new IntentionAvailabilityChecker() {};
   
-  public boolean isIntentionAvailable(BaseIntentionAction intention, PsiElement psiElement) {
+  public boolean isIntentionAvailable(IntentionTool intention, PsiElement psiElement) {
     return true;
   }
   
@@ -34,7 +34,7 @@ abstract public class IntentionAvailabilityChecker {
     return defaultChecker;
   }
   
-  public static boolean checkIntention(BaseIntentionAction intention, PsiElement psiElement) {
+  public static boolean checkIntention(IntentionTool intention, PsiElement psiElement) {
     return getChecker(psiElement).isIntentionAvailable(intention, psiElement);
   }
   

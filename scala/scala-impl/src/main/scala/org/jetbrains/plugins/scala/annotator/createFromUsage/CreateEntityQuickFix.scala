@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.createFromUsage
 
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
@@ -33,8 +34,8 @@ abstract class CreateEntityQuickFix(ref: ScReferenceExpression, keyword: String)
   // TODO use Java CFU when needed
   // TODO find better place for fields, create methods after
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
-    if (!super.isAvailable(project, editor, file)) return false
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    if (!super.isAvailable(descriptor)) return false
 
     def checkBlock(expr: ScExpression) = blockFor(expr) match {
       case Success(bl) => !bl.isInCompiledFile
@@ -110,7 +111,7 @@ abstract class CreateEntityQuickFix(ref: ScReferenceExpression, keyword: String)
     }
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
     // TODO: SCL-20799
     IntentionPreviewInfo.EMPTY
   }

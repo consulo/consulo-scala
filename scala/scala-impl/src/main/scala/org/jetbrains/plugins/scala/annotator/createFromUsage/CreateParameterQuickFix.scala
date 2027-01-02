@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.createFromUsage
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.dataContext.DataContext
@@ -15,13 +15,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
 import org.jetbrains.plugins.scala.lang.refactoring.introduceParameter.ScalaIntroduceParameterHandler
 
-final class CreateParameterQuickFix(ref: ScReferenceExpression) extends CreateFromUsageQuickFixBase(ref) with SyntheticIntentionAction {
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.parameter.named", ref.nameId.getText))
+final class CreateParameterQuickFix(ref: ScReferenceExpression) extends CreateFromUsageQuickFixBase(ref) {
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.parameter.named", ref.nameId.getText))
 
-  override def getFamilyName: String = ScalaBundle.message("family.name.create.parameter")
-
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
-    super.isAvailable(project, editor, file) &&
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
+    super.isAvailable(descriptor) &&
       ref.qualifier.isEmpty &&
       ref.parentOfType(Seq(classOf[ScFunctionDefinition], classOf[ScClass])).isDefined
 
@@ -38,6 +36,6 @@ final class CreateParameterQuickFix(ref: ScReferenceExpression) extends CreateFr
   }
 
   // TODO: Add preview (SCL-20398)
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 }

@@ -1,7 +1,12 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
@@ -20,14 +25,24 @@ import org.jetbrains.plugins.scala.lang.psi.types.api.presentation.ScTypeText
 import org.jetbrains.plugins.scala.lang.psi.types.{BaseTypes, Context, ScType, ScTypeExt, TypePresentationContext}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.MakeTypeMoreSpecificIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Type"))
 class MakeTypeMoreSpecificIntention extends AbstractTypeAnnotationIntention {
-
   import MakeTypeMoreSpecificIntention._
 
-  def getFamilyName: String = FamilyName
+  override def getId: String = "scala.MakeTypeMoreSpecificIntention"
 
-  override protected def descriptionStrategy: Strategy = new Strategy {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupType())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.makeTypeMoreSpecificDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.makeTypeMoreSpecificBefore(), ScalaIntentionLocalize.makeTypeMoreSpecificAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(FamilyName)
+
+  override protected def descriptionStrategy(setText: LocalizeValue => Unit): Strategy = new Strategy {
 
     override def variableWithType(variable: ScVariableDefinition, typeElement: ScTypeElement): Boolean =
       setTextIfCanBeMoreSpecific(variable.declaredType, variable.expr, message("make.type.more.specific"))

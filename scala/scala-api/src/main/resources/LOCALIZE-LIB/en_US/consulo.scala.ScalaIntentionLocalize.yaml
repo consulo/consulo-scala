@@ -1,0 +1,30 @@
+group.argument.conversion:
+    text: Argument conversion
+group.boolean:
+    text: Boolean
+group.collections:
+    text: Collections
+group.control.flow:
+    text: Control flow
+group.expressions:
+    text: Expressions
+group.for.comprehension:
+    text: For comprehension
+group.formatted.strings:
+    text: Formatted strings
+group.import:
+    text: Import
+group.internal:
+    text: Internal
+group.interpolated.strings:
+    text: Interpolated strings
+group.pattern.matching:
+    text: Pattern matching
+group.recursion:
+    text: Recursion
+group.string.concatenations:
+    text: String concatenations
+group.strings:
+    text: Strings
+group.type:
+    text: Type

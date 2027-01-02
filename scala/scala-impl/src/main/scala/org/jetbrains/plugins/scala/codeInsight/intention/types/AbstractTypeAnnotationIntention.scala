@@ -1,8 +1,9 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.localize.LocalizeValue
 import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.codeInsight.intention.types.AbstractTypeAnnotationIntention._
 import org.jetbrains.plugins.scala.extensions._
@@ -16,21 +17,25 @@ import org.jetbrains.plugins.scala.lang.psi.types.Context
 import org.jetbrains.plugins.scala.lang.psi.types.api.FunctionType
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker.checkIntention
 
-abstract class AbstractTypeAnnotationIntention extends PsiElementBaseIntentionAction {
+abstract class AbstractTypeAnnotationIntention extends ElementIntentionTool {
 
   import AbstractTypeAnnotationIntention.complete
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
-    adjustElementAtOffset(element, editor) match {
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    adjustElementAtOffset(element, context.editor) match {
       case element: PsiElement if checkIntention(this, element) =>
-        complete(element, descriptionStrategy)
-      case _ => false
+        var text: LocalizeValue = null
+        if (complete(element, descriptionStrategy(text = _))) text else null
+      case _ => null
     }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit =
-    complete(adjustElementAtOffset(element, editor), invocationStrategy(Option(editor)))
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit =
+    complete(adjustElementAtOffset(element, context.editor), invocationStrategy(Option(context.editor)))
 
-  protected def descriptionStrategy: Strategy
+  /**
+   * @param setText gets the name of the fix for the place
+   */
+  protected def descriptionStrategy(setText: LocalizeValue => Unit): Strategy
 
   protected def invocationStrategy(maybeEditor: Option[Editor]): Strategy
 }

@@ -3,16 +3,21 @@ package codeInsight
 package intention
 package stringLiteral
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.util.LanguageUndoUtil
 import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
@@ -24,25 +29,33 @@ import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt
 import org.jetbrains.plugins.scala.util.MultilineStringUtil
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.StringToMultilineStringIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Strings"))
-final class StringToMultilineStringIntention extends PsiElementBaseIntentionAction {
-
+final class StringToMultilineStringIntention extends ElementIntentionTool {
   import StringToMultilineStringIntention._
 
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.regular.multi.line.string.conversion")
+  override def getId: String = "scala.StringToMultilineStringIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
-    val stringParent = stringLiteralParent(element)
-    val maybeText = stringParent.collect {
-      case lit if lit.isMultiLineString => ScalaCodeInsightBundle.message("convert.to.normal.string")
-      case lit if lit.hasValidClosingQuotes => ScalaCodeInsightBundle.message("convert.to.multiline.string")
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.stringToMultilineStringDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.stringToMultilineStringBefore(), ScalaIntentionLocalize.stringToMultilineStringAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.regular.multi.line.string.conversion"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue = {
+    stringLiteralParent(element) match {
+      case Some(lit) if lit.isMultiLineString => LocalizeValue.of(ScalaCodeInsightBundle.message("convert.to.normal.string"))
+      case Some(lit) if lit.hasValidClosingQuotes => LocalizeValue.of(ScalaCodeInsightBundle.message("convert.to.multiline.string"))
+      case _ => null
     }
-
-    maybeText.foreach(text => setText(LocalizeValue.of(text)))
-    maybeText.isDefined
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val editor = context.editor
     if (!element.isValid)
       return
 

@@ -1,11 +1,16 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
+import consulo.language.editor.intention.IntentionContext
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
 import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaBundle.message
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
@@ -15,18 +20,27 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
   * Markus.Hauck, 18.05.2016
   */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.RegenerateTypeAnnotation", fileExtensions = Array("scala"), categories = Array("Scala", "Type"))
 class RegenerateTypeAnnotation extends AbstractTypeAnnotationIntention {
-
   import RegenerateTypeAnnotation._
 
-  def getFamilyName: String = FamilyName
+  override def getId: String = "scala.RegenerateTypeAnnotation"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
-    getTypeAnnotation(element) &&
-      super.isAvailable(project, editor, element)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override protected def descriptionStrategy: Strategy = new Strategy {
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupType())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.regenerateTypeAnnotationDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.regenerateTypeAnnotationBefore(), ScalaIntentionLocalize.regenerateTypeAnnotationAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(FamilyName)
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (getTypeAnnotation(element)) super.getFixName(context, element) else null
+
+  override protected def descriptionStrategy(setText: LocalizeValue => Unit): Strategy = new Strategy {
 
     override def functionWithType(function: ScFunctionDefinition,
                                   typeElement: ScTypeElement): Boolean = {
@@ -49,7 +63,6 @@ class RegenerateTypeAnnotation extends AbstractTypeAnnotationIntention {
       true
     }
   }
-
 
   override protected def invocationStrategy(maybeEditor: Option[Editor]): Strategy = new Strategy {
     private val strategy = new AddOrRemoveStrategy(maybeEditor)

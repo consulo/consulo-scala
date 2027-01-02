@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.annotation.{HighlightSeverity, ProblemGroup}
 import consulo.colorScheme.{EditorColorsManager, EditorColorsScheme}
 import consulo.document.util.TextRange
@@ -23,7 +23,7 @@ import org.jetbrains.plugins.scala.api.isUnitTestMode
 private object TypeMismatchError {
   def register(element: PsiElement, expectedType: ScType, actualType: ScType,
                blockLevel: Int = 0, canBeHint: Boolean = true,
-               fixes: Iterable[(IntentionAction, TextRange)] = Nil)
+               fixes: Iterable[(LocalQuickFix, TextRange)] = Nil)
               (formatMessage: (String, String) => String)
               (implicit holder: ScalaAnnotationHolder): Unit = {
     val annotatedElement = elementAt(element, blockLevel)

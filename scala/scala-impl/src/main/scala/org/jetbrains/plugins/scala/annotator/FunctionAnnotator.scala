@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.PsiFile
 import consulo.language.psi.util.PsiTreeUtil
@@ -127,15 +126,13 @@ object FunctionAnnotator {
       _.typeElement.`type`().exists(_.canonicalText == "_root_." + TailrecAnnotationFQN)
     }
 
-  private final class RemoveAnnotationQuickFix(annotation: ScAnnotation) extends SyntheticIntentionAction {
-    def getFamilyName: String = ScalaBundle.message("family.name.remove.tailrec.annotation")
+  private final class RemoveAnnotationQuickFix(annotation: ScAnnotation) extends LocalQuickFix {
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.remove.tailrec.annotation"))
 
-    override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
-
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+    override def isAvailable(descriptor: ProblemDescriptor): Boolean =
       annotation.isValid
 
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
       annotation.delete()
 
     override def getFileModifierForPreview(target: PsiFile): FileModifier =

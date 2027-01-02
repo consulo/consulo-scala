@@ -1,11 +1,10 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.inspection.ProblemHighlightType
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project
 import consulo.language.psi.PsiFile
@@ -42,15 +41,11 @@ object ScForBindingAnnotator extends ElementAnnotator[ScForBinding] with DumbAwa
   }
 
   final class RemoveCaseFromPatternedEnumeratorFix(enumerator: ScPatternedEnumerator)
-    extends SyntheticIntentionAction
+    extends LocalQuickFix
       with DumbAware {
-    def getFamilyName: String = ScalaBundle.message("family.name.remove.case.from.enumerator")
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("remove.case"))
 
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("remove.case"))
-
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = true
-
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
       if (!enumerator.isValid) return
       enumerator.findChildrenByType(ScalaTokenTypes.kCASE).foreach(_.delete())
     }

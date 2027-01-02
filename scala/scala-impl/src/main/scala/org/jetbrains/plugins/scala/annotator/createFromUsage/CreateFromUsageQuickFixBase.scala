@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.annotator.createFromUsage
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.{PsiDocumentManager, PsiFile}
@@ -12,21 +13,15 @@ import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectContextOwner}
 import org.jetbrains.plugins.scala.statistics.ScalaActionUsagesCollector
 
 abstract class CreateFromUsageQuickFixBase(ref: ScReference)
-  extends IntentionAction with ProjectContextOwner {
+  extends LocalQuickFix with ProjectContextOwner {
 
   override implicit val projectContext: ProjectContext = ref
 
-  def getFamilyName: String
-
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
-    if (file.is[ScalaCodeFragment]) false
-    else if (!file.is[ScalaFile]) false
-    else if (!ref.isValid) false
-    else true
-
   override def startInWriteAction() = false
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val editor = descriptor.getEditor
+    val file = descriptor.getFile
     PsiDocumentManager.getInstance(project).commitAllDocuments()
     if (!ref.isValid) return
 

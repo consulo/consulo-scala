@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.autoImport.quickFix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.localize.LocalizeValue
-import consulo.language.editor.intention.IntentionAction
 import consulo.codeEditor.Editor
 import com.intellij.java.language.psi.PsiDocCommentOwner
 import consulo.language.psi.{PsiElement, PsiNamedElement}
@@ -28,7 +27,7 @@ import scala.collection.mutable.ArrayBuffer
 
 class ImportImplicitConversionFix private (ref: ScReferenceExpression,
                                            computation: ConversionToImportComputation)
-  extends ScalaImportElementFix[MemberToImport](ref) with SyntheticIntentionAction {
+  extends ScalaImportElementFix[MemberToImport](ref) {
 
   override protected def findElementsToImport(): Seq[MemberToImport] =
     computation.conversions
@@ -38,15 +37,12 @@ class ImportImplicitConversionFix private (ref: ScReferenceExpression,
 
   override def isAddUnambiguous: Boolean = false
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getName: LocalizeValue = LocalizeValue.of(textString)
 
   private def textString: String = elements match {
     case Seq(conversion) => ScalaBundle.message("import.with", conversion.qualifiedName)
     case _               => ScalaBundle.message("import.implicit.conversion")
   }
-
-  def getFamilyName: String =
-    ScalaBundle.message("import.implicit.conversion")
 
   override def shouldShowHint(): Boolean =
     super.shouldShowHint() && ScalaApplicationSettings.getInstance().SHOW_IMPORT_POPUP_CONVERSIONS
@@ -165,7 +161,7 @@ object ImportImplicitConversionFixes {
 final class ImportImplicitConversionFixesProvider extends UnresolvedReferenceFixProvider {
   import ImportImplicitConversionFixes._
 
-  override def fixesFor(reference: ScReference): Seq[IntentionAction] =
+  override def fixesFor(reference: ScReference): Seq[LocalQuickFix] =
     reference match {
       case refExpr: ScReferenceExpression if refExpr.isQualified                                  => ImportImplicitConversionFixes(refExpr)
       case ChildOf(ScSugarCallExpr(_, refExpr: ScReferenceExpression, _)) if refExpr == reference => ImportImplicitConversionFixes(refExpr)

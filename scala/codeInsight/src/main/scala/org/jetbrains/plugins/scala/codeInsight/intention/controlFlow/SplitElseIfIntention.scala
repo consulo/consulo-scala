@@ -3,15 +3,20 @@ package codeInsight
 package intention
 package controlFlow
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement}
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
@@ -23,10 +28,25 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createEx
 import scala.collection.mutable
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.SplitElseIfIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Control flow"))
-final class SplitElseIfIntention extends PsiElementBaseIntentionAction with DumbAware {
+final class SplitElseIfIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.SplitElseIfIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupControlFlow())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.splitElseIfDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.splitElseIfBefore(), ScalaIntentionLocalize.splitElseIfAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.split.else.if"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) LocalizeValue.of(ScalaCodeInsightBundle.message("split.elseif")) else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean = {
     val ifStmt: ScIf = PsiTreeUtil.getParentOfType(element, classOf[ScIf], false)
     if (ifStmt == null) return false
 
@@ -42,7 +62,9 @@ final class SplitElseIfIntention extends PsiElementBaseIntentionAction with Dumb
     elseIfExpr.is[ScIf]
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     val ifStmt: ScIf = PsiTreeUtil.getParentOfType(element, classOf[ScIf], false)
     if (ifStmt == null || !ifStmt.isValid) return
 
@@ -69,8 +91,4 @@ final class SplitElseIfIntention extends PsiElementBaseIntentionAction with Dumb
       PsiDocumentManager.getInstance(project).commitDocument(editor.getDocument)
     }
   }
-
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.split.else.if")
-
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("split.elseif"))
 }

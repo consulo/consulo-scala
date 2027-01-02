@@ -1,15 +1,19 @@
 package org.jetbrains.plugins.scala.editor.documentationProvider.actions
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import consulo.language.editor.intention.preview.IntentionPreviewInfo
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.PriorityAction.Priority
-import consulo.language.editor.inspection.{FileModifier, PriorityAction}
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import consulo.codeEditor.Editor
+import consulo.language.editor.inspection.PriorityAction
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiFile}
 import org.jetbrains.plugins.scala.api.ScalaLanguage
 import org.jetbrains.plugins.scala.editor.ScalaEditorBundle
@@ -19,23 +23,34 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScEnumCa
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScDocCommentOwner
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.CreateScalaDocStubIntentionAction", fileExtensions = Array("scala"), categories = Array("Scala"))
 final class CreateScalaDocStubIntentionAction
-  extends PsiElementBaseIntentionAction
+  extends ElementIntentionTool
     with PriorityAction
     with DumbAware {
+  override def getId: String = "scala.CreateScalaDocStubIntentionAction"
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array.empty
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.createScalaDocStubDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.createScalaDocStubBefore(), ScalaIntentionLocalize.createScalaDocStubAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaEditorBundle.message("add.scaladoc.intention.action.family.name"))
 
   private def textString: String = ScalaEditorBundle.message("add.scaladoc.intention.action.text")
-
-  def getFamilyName: String = ScalaEditorBundle.message("add.scaladoc.intention.action.family.name")
 
   //Setting priority to LOW primarily to move it below "Add type annotation action"
   //Because the latter seems to be a more frequent action
   override def getPriority: PriorityAction.Priority = Priority.LOW
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (context.file.getLanguage.isKindOf(ScalaLanguage.INSTANCE) && isAvailable(element)) LocalizeValue.of(textString) else null
+
+  private def isAvailable(element: PsiElement): Boolean =
     findDocOwner(element) match {
       case Some((location, _)) =>
         location.docComment.isEmpty
@@ -58,18 +73,18 @@ final class CreateScalaDocStubIntentionAction
   // If false is returned, the action itself is responsible for starting write action
   override def startInWriteAction(): Boolean = false
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val editor = context.editor
     val docOwner = findDocOwner(element)
     docOwner.foreach { case (loc, owner) =>
       CreateScalaDocStubAction.createStub(loc, owner, editor.getDocument)
     }
   }
 
-  override def checkFile(file: PsiFile): Boolean =
-    super.checkFile(file) && file.getLanguage.isKindOf(ScalaLanguage.INSTANCE)
-
-  override def getFileModifierForPreview(target: PsiFile): FileModifier =
-    new CreateScalaDocStubIntentionAction
+  override protected def generatePreview(context: IntentionContext): IntentionPreviewInfo = {
+    applyFix(context)
+    IntentionPreviewInfo.DIFF
+  }
 
   override def getElementToMakeWritable(currentFile: PsiFile): PsiElement = currentFile
 }

@@ -2,12 +2,18 @@ package org.jetbrains.plugins.scala.codeInsight
 package intention
 package declarations
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.editor.intention.SingleFixIntentionTool
+import consulo.language.Language
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.BaseElementAtCaretIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
 import consulo.application.ReadAction
 import consulo.application.util.HtmlChunk
@@ -57,16 +63,27 @@ import javax.swing.ListSelectionModel
 import scala.jdk.CollectionConverters._
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ChangeAccessModifierIntention", fileExtensions = Array("scala"), categories = Array("Scala"))
-class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
+class ChangeAccessModifierIntention extends SingleFixIntentionTool {
+  override def getId: String = "scala.ChangeAccessModifierIntention"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array.empty
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.changeAccessModifierDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.changeAccessModifierBefore(), ScalaIntentionLocalize.changeAccessModifierAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ChangeAccessModifierIntention.familyName)
+
   private def getMemberDescription(member: ScMember): Option[String] = member match {
     case idOwner: PsiNameIdentifierOwner => Option(idOwner.getNameIdentifier).map(_.getText)
     case holder: ScDeclaredElementsHolder if holder.declaredNames.nonEmpty => Some(holder.declaredNames.mkString(", "))
     case pattern: ScPatternDefinition => Some(pattern.pList.getText)
     case _ => None
   }
-
-  private var targetModifier: Option[String] = None
 
   private def findMember(elem: PsiElement): Option[ScMember] = {
     def isAssign(psiElement: PsiElement): Boolean =
@@ -88,63 +105,60 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
       .collectFirst { case member: ScMember => member}
   }
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
-    val availableOpt = for {
-      member <- findMember(element)
-      description <- getMemberDescription(member)
-    } yield {
-      val available = availableModifiers(member)
-      available match {
-        case Seq(one) =>
-          targetModifier = Some(one)
-          setText(LocalizeValue.of(ScalaCodeInsightBundle.message("make.0.1", description, one)))
-        case _ =>
-          targetModifier = None
-          setText(LocalizeValue.of(actionName))
-      }
-      available
-    }
+  /**
+   * @return the member at the caret, or the one which ends at the caret
+   */
+  private def findMember(context: IntentionContext): Option[ScMember] =
+    if (!IntentionContext.canModify(context.file) || context.findLeaf() == null) None
+    else Iterator(context.offset, context.offset - 1)
+      .flatMap(offset => Option(context.file.findElementAt(offset)))
+      .flatMap(findMember)
+      .find(member => getMemberDescription(member).isDefined && availableModifiers(member).nonEmpty)
 
-    availableOpt.exists(_.nonEmpty)
-  }
+  override protected def getFixName(context: IntentionContext): LocalizeValue =
+    findMember(context) match {
+      case Some(member) =>
+        availableModifiers(member) match {
+          case Seq(one) => LocalizeValue.of(ScalaCodeInsightBundle.message("make.0.1", getMemberDescription(member).getOrElse(""), one))
+          case _ => LocalizeValue.of(actionName)
+        }
+      case None => null
+    }
 
   override def getElementToMakeWritable(currentFile: PsiFile): PsiElement = currentFile
 
   override def startInWriteAction = false
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit =
+  override protected def applyFix(context: IntentionContext): Unit =
     for {
-      member <- findMember(element)
+      member <- findMember(context)
       file <- member.containingFile
     } {
-      val possibleModifiers = availableModifiers(member)
-
-      targetModifier match {
-        case Some(targetModifier) if possibleModifiers.contains(targetModifier) =>
-          directlySetModifier(member, targetModifier)
-        case _ =>
-          startUpdatingModifier(member, possibleModifiers, file, project, editor)
+      availableModifiers(member) match {
+        case Seq(one) => directlySetModifier(member, one)
+        case possibleModifiers => startUpdatingModifier(member, possibleModifiers, file, context.project, context.editor)
       }
     }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
-    val element = Option(file.findElementAt(editor.getCaretModel.getOffset))
-    (element.flatMap(findMember), targetModifier) match {
-      case (Some(member), Some(targetModifier)) =>
-        setModifier(member.getModifierList, targetModifier)(using project)
-        IntentionPreviewInfo.DIFF
-      case (Some(member), None) =>
-        new IntentionPreviewInfo.Html(HtmlChunk.text(
-          ScalaCodeInsightBundle.message(
-            "change.access.modifier.preview",
-            getMemberDescription(member).getOrElse(""),
-            availableModifiers(member).map("'" + _ + "'").mkString(", ")
-          )
-        ))
-      case _ =>
+  override protected def generatePreview(context: IntentionContext): IntentionPreviewInfo =
+    findMember(context) match {
+      case Some(member) =>
+        availableModifiers(member) match {
+          case Seq(one) =>
+            setModifier(member.getModifierList, one)(using context.project)
+            IntentionPreviewInfo.DIFF
+          case possibleModifiers =>
+            new IntentionPreviewInfo.Html(HtmlChunk.text(
+              ScalaCodeInsightBundle.message(
+                "change.access.modifier.preview",
+                getMemberDescription(member).getOrElse(""),
+                possibleModifiers.map("'" + _ + "'").mkString(", ")
+              )
+            ))
+        }
+      case None =>
         IntentionPreviewInfo.EMPTY
     }
-  }
 
   private def directlySetModifier(member: ScMember, modifier: String): Unit = {
     val modifierList = member.getModifierList
@@ -238,8 +252,6 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
       .createPopup()
     EditorPopupHelper.getInstance.showPopupInBestPositionFor(editor, popup)
   }
-
-  def getFamilyName: String = ChangeAccessModifierIntention.familyName
 
   /**
    * @return completes on the UI thread once the user answered and the modifier is changed, or left as it is

@@ -1,7 +1,6 @@
 package org.jetbrains.plugins.scala.compiler.highlighting.services.core
 
 import consulo.language.editor.rawHighlight.{HighlightInfo, HighlightInfoType}
-import consulo.language.editor.intention.IntentionAction
 import consulo.document.Document
 import consulo.application.progress.ProgressManager
 import consulo.project.Project

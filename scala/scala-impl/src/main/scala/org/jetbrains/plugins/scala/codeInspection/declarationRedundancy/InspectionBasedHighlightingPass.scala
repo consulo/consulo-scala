@@ -1,26 +1,21 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
 import consulo.localize.LocalizeValue
-import consulo.ui.image.Image
 import consulo.language.editor.highlight.TextEditorHighlightingPass
 import consulo.language.editor.rawHighlight.HighlightDisplayKey
 import consulo.language.editor.rawHighlight.{HighlightInfo, HighlightInfoType}
 import consulo.language.editor.highlight.UpdateHighlightersUtil
 import consulo.language.editor.highlight.HighlightingLevelManager
-import consulo.language.editor.intention.IntentionAction
-import consulo.language.editor.inspection.scheme.{InspectionManager, InspectionProfile}
+import consulo.language.editor.inspection.scheme.InspectionProfile
 import consulo.language.editor.util.HighlightTypeUtil
-import consulo.language.editor.inspection.{LocalQuickFix, LocalQuickFixAsIntentionAdapter, ProblemDescriptor, ProblemHighlightType}
 import consulo.language.editor.annotation.HighlightSeverity
 import consulo.application.ApplicationManager
 import consulo.document.Document
 import consulo.colorScheme.TextAttributesKey
 import consulo.application.progress.ProgressIndicator
-import consulo.component.util.Iconable
 import consulo.language.editor.inspection.scheme.InspectionProjectProfileManager
 import consulo.language.psi.PsiElement
 import consulo.language.psi.FileContextUtil
-import org.jetbrains.plugins.scala.codeInspection.declarationRedundancy.InspectionBasedHighlightingPass.LocalQuickFixAsIntentionIconableAdapter
 import org.jetbrains.plugins.scala.codeInspection.suppression.ScalaInspectionSuppressor
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.incremental
@@ -133,15 +128,7 @@ abstract class InspectionBasedHighlightingPass(file: ScalaFile, document: Option
 
         // can be null if was rejected by com.intellij.codeInsight.daemon.impl.HighlightInfoFilter
         if (highlightInfo != null) info.fixes.foreach { fix =>
-          // upstream: ProblemDescriptorUtil.toProblemDescriptor(file, highlightInfo)
-          lazy val problemDescriptor = InspectionManager.getInstance(myProject).createProblemDescriptor(
-            info.element, info.message, true, LocalQuickFix.EMPTY_ARRAY, ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
-          val action = fix match {
-            case intention: IntentionAction => intention //no need to wrap - the fix is an intention at the same time
-            case iconable: Iconable => new LocalQuickFixAsIntentionIconableAdapter(iconable, problemDescriptor)
-            case _ => new LocalQuickFixAsIntentionAdapter(fix, problemDescriptor): @nowarn("cat=deprecation")
-          }
-          highlightInfo.registerFix(action, null, LocalizeValue.of(info.message), range, highlightKey): @nowarn("cat=deprecation")
+          highlightInfo.registerFix(fix, null, LocalizeValue.of(info.message), range, highlightKey): @nowarn("cat=deprecation")
         }
 
         Option(highlightInfo)
@@ -154,14 +141,4 @@ abstract class InspectionBasedHighlightingPass(file: ScalaFile, document: Option
 
 object InspectionBasedHighlightingPass {
   private val isUnitTest = ApplicationManager.getApplication.isUnitTestMode
-
-  @nowarn("cat=deprecation")
-  private class LocalQuickFixAsIntentionIconableAdapter(
-    delegateFix: LocalQuickFix & Iconable,
-    problemDescriptor: ProblemDescriptor
-  ) extends LocalQuickFixAsIntentionAdapter(delegateFix, problemDescriptor)
-    with Iconable {
-
-    override def getIcon(flags: Int): Image = delegateFix.getIcon(flags)
-  }
 }

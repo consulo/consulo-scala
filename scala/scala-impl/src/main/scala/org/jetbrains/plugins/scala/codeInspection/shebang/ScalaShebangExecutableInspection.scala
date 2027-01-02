@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.codeInspection.shebang
 
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel
@@ -9,7 +10,7 @@ import consulo.localize.LocalizeValue
 import consulo.language.editor.DaemonCodeAnalyzer
 import consulo.language.editor.hint.HintManager
 import consulo.language.editor.inspection.scheme.InspectionManager
-import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, LocalQuickFixAndIntentionActionOnPsiElement, ProblemDescriptor, ProblemHighlightType}
+import consulo.language.editor.inspection.{LocalInspectionTool, LocalQuickFix, ProblemDescriptor, ProblemHighlightType}
 import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
 import consulo.fileEditor.FileEditorManager
@@ -179,7 +180,7 @@ object ScalaShebangExecutableInspection {
     project: Project,
     file: PsiFile
   ): Editor = {
-    // LocalQuickFixAndIntentionActionOnPsiElement has no invocation editor from Inspection Results.
+    // EditorQuickFixOnPsiElement has no invocation editor from Inspection Results.
     // Reuse the selected editor only when it displays the affected file, so the hint stays contextual.
     val document = PsiDocumentManager.getInstance(project).getDocument(file)
     val selectedEditor = FileEditorManager.getInstance(project).getSelectedTextEditor
@@ -191,13 +192,10 @@ object ScalaShebangExecutableInspection {
 
   private final class MakeExecutableQuickFix(
     shebang: PsiComment
-  ) extends LocalQuickFixAndIntentionActionOnPsiElement(shebang) {
+  ) extends EditorQuickFixOnPsiElement(shebang) {
 
     override def getText: LocalizeValue =
       LocalizeValue.of(ScalaInspectionBundle.message("shebang.make.executable"))
-
-    def getFamilyName: String =
-      ScalaInspectionBundle.message("shebang.make.executable")
 
     override def invoke(
       project: Project,

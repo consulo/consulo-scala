@@ -3,15 +3,20 @@ package codeInsight
 package intention
 package controlFlow
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiManager}
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
@@ -23,10 +28,25 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createNe
 import scala.collection.immutable.ArraySeq
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.RemoveRedundantElseIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Control flow"))
-final class RemoveRedundantElseIntention extends PsiElementBaseIntentionAction with DumbAware {
+final class RemoveRedundantElseIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.RemoveRedundantElseIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupControlFlow())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.removeRedundantElseDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.removeRedundantElseBefore(), ScalaIntentionLocalize.removeRedundantElseAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.remove.redundant.else"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) LocalizeValue.of(ScalaCodeInsightBundle.message("remove.redundant.else")) else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean = {
     val ifStmt: ScIf = PsiTreeUtil.getParentOfType(element, classOf[ScIf], false)
     if (ifStmt == null) return false
 
@@ -51,7 +71,9 @@ final class RemoveRedundantElseIntention extends PsiElementBaseIntentionAction w
     }
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     for {
       ifStmt <- Option(PsiTreeUtil.getParentOfType(element, classOf[ScIf], false))
       if ifStmt.isValid
@@ -72,8 +94,4 @@ final class RemoveRedundantElseIntention extends PsiElementBaseIntentionAction w
       }
     }
   }
-
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.remove.redundant.else")
-
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("remove.redundant.else"))
 }

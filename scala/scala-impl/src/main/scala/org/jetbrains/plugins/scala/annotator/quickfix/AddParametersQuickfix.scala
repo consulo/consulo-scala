@@ -1,16 +1,15 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
-import consulo.language.editor.intention.BaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.language.psi.{PsiFile, SmartPsiElementPointer}
+import consulo.language.psi.SmartPsiElementPointer
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.annotator.TemplateUtils
 import org.jetbrains.plugins.scala.annotator.createFromUsage.CreateFromUsageUtil.addParametersToTemplate
@@ -25,7 +24,7 @@ import org.jetbrains.plugins.scala.project.ProjectContext
 import scala.annotation.tailrec
 import scala.collection.mutable
 
-final class AddParametersQuickfix(argExprList: SmartPsiElementPointer[ScArgumentExprList]) extends BaseIntentionAction with SyntheticIntentionAction {
+final class AddParametersQuickfix(argExprList: SmartPsiElementPointer[ScArgumentExprList]) extends LocalQuickFix {
   // We calculate _isAvailable when creating the quickfix because we need to search for the function definition,
   // which is not superfast. And isAvailable is supposed to run on the edt
   private val (_isAvailable, text) = {
@@ -45,14 +44,16 @@ final class AddParametersQuickfix(argExprList: SmartPsiElementPointer[ScArgument
     }.getOrElse((false, ScalaBundle.message("add.parameters.to.method")))
   }
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    val file = descriptor.getFile
     file.isValid && _isAvailable
+  }
 
-  def getFamilyName: String = ScalaBundle.message("add.parameters.to.method")
+  override def getName: LocalizeValue = LocalizeValue.of(text)
 
-  override def getText: LocalizeValue = LocalizeValue.of(text)
-
-  override def invoke(project: Project, editor: Editor, psiFile: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val editor = descriptor.getEditor
+    val psiFile = descriptor.getFile
     for ((argList, clause, _) <- getInfo if psiFile.isValid) {
       IntentionPreviewUtils.write { () =>
         if (!IntentionPreviewUtils.isIntentionPreviewActive) {

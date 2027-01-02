@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.createFromUsage
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
@@ -39,7 +39,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
   private final val LOG: Logger = Logger.getInstance("#org.jetbrains.plugins.scala.annotator.createFromUsage.CreateTemplateDefinitionQuickFix")
   private val name = ref.refName
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
     def goodQualifier = ref.qualifier match {
       case Some(InstanceOfClass(_: ScTypeDefinition)) => true
       case Some(ResolvesTo(_: PsiPackage)) => true
@@ -47,7 +47,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
       case _ => false
     }
 
-    super.isAvailable(project, editor, file) && goodQualifier
+    super.isAvailable(descriptor) && goodQualifier
   }
 
   override protected def invokeInner(project: Project, editor: Editor, file: PsiFile): Unit = {
@@ -66,7 +66,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
     }
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
     // TODO(SCL-21523, SCL-21524): Fix preview
     IntentionPreviewInfo.EMPTY
 
@@ -249,36 +249,32 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
 }
 
 class CreateObjectQuickFix(ref: ScReference)
-  extends CreateTypeDefinitionQuickFix(ref, Object) with SyntheticIntentionAction {
+  extends CreateTypeDefinitionQuickFix(ref, Object) {
 
-  override val getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.object.named", ref.nameId.getText))
-  override val getFamilyName: String = ScalaBundle.message("family.name.create.object")
+  override val getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.object.named", ref.nameId.getText))
 }
 
 
 class CreateTraitQuickFix(ref: ScReference)
-  extends CreateTypeDefinitionQuickFix(ref, Trait) with SyntheticIntentionAction {
+  extends CreateTypeDefinitionQuickFix(ref, Trait) {
 
-  override val getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.trait.named", ref.nameId.getText))
-  override val getFamilyName: String = ScalaBundle.message("family.name.create.trait")
+  override val getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.trait.named", ref.nameId.getText))
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
-    super.isAvailable(project, editor, file) && parametersText(ref).isEmpty
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    super.isAvailable(descriptor) && parametersText(ref).isEmpty
   }
 }
 
 class CreateClassQuickFix(ref: ScReference)
-  extends CreateTypeDefinitionQuickFix(ref, Class) with SyntheticIntentionAction {
+  extends CreateTypeDefinitionQuickFix(ref, Class) {
 
-  override val getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.class.named", ref.nameId.getText))
-  override val getFamilyName: String = ScalaBundle.message("family.name.create.class")
+  override val getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.class.named", ref.nameId.getText))
 }
 
 class CreateCaseClassQuickFix(ref: ScReference)
-  extends CreateTypeDefinitionQuickFix(ref, Class) with SyntheticIntentionAction {
+  extends CreateTypeDefinitionQuickFix(ref, Class) {
 
-  override val getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.case.class.named", ref.nameId.getText))
-  override val getFamilyName: String = ScalaBundle.message("family.name.create.case.class")
+  override val getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.case.class.named", ref.nameId.getText))
 
   override protected def afterCreationWork(clazz: ScTypeDefinition)(editor: Editor): Unit = {
     clazz.setModifierProperty("case")
@@ -287,10 +283,9 @@ class CreateCaseClassQuickFix(ref: ScReference)
 }
 
 final class CreateAnnotationClassQuickFix(ref: ScReference)
-  extends CreateTypeDefinitionQuickFix(ref, Class) with SyntheticIntentionAction {
+  extends CreateTypeDefinitionQuickFix(ref, Class) {
 
-  override val getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.annotation.class.named", ref.nameId.getText))
-  override val getFamilyName: String = ScalaBundle.message("family.name.create.annotation.class")
+  override val getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.annotation.class.named", ref.nameId.getText))
 
   override protected def afterCreationWork(td: ScTypeDefinition)(editor: Editor): Unit = {
     createTypeElementFromText("scala.annotation.StaticAnnotation", td) match {

@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.testingSupport
 
+import consulo.language.editor.intention.IntentionContext
 import consulo.annotation.component.ExtensionImpl
 import consulo.language.Language
 import org.jetbrains.plugins.scala.api.ScalaLanguage
@@ -51,7 +52,7 @@ class ScalaTestCreator extends JavaTestCreator {
       val element = findElement(file, editor.getCaretModel.getOffset)
       if (CreateTestAction.isAvailableForElement(element)) {
         val action = new ScalaCreateTestAction()
-        action.invoke(project, editor, element)
+        action.applyFix(IntentionContext.of(project, editor, file), element)
       }
     } catch {
       case e: IncorrectOperationException => Log.warn(e)
@@ -70,12 +71,13 @@ object ScalaTestCreator {
   }
 
   /**
-   * upstream: overrides `CreateTestAction.createTestDialog`, Consulo's CreateTestAction creates the dialog in `invoke`,
+   * upstream: overrides `CreateTestAction.createTestDialog`, Consulo's CreateTestAction creates the dialog in `applyFix`,
    * so its flow is repeated here with [[ScalaCreateTestDialog]]
    */
   private class ScalaCreateTestAction extends CreateTestAction {
     @RequiredUIAccess
-    override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+    override def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+      val project = context.project
       if (!FileModificationService.getInstance.preparePsiElementForWrite(element)) return
       val srcModule = ModuleUtilCore.findModuleForPsiElement(element)
       val srcClass = getContainingClass(element)
@@ -95,7 +97,7 @@ object ScalaTestCreator {
 
       val dialog = new ScalaCreateTestDialog(
         project = project,
-        title = getText,
+        title = getName,
         targetClass = srcClass,
         targetPackage = srcPackage,
         targetModule = srcModule
@@ -124,7 +126,7 @@ object ScalaTestCreator {
         case setupSupport: TestFrameworkSetupSupport
           if module != null && !ApplicationManager.getApplication.isUnitTestMode && !framework.isLibraryAttached(module) =>
           val message = LocalizeValue.localizeTODO(s"${framework.getName} library not found in the module. Add it to the build file?")
-          if (Messages.showYesNoDialog(project, message.get, getText.get, UIUtil.getQuestionIcon) == Messages.YES)
+          if (Messages.showYesNoDialog(project, message.get, getName.get, UIUtil.getQuestionIcon) == Messages.YES)
             setupSupport.setupFramework(module)
         case _ =>
       }

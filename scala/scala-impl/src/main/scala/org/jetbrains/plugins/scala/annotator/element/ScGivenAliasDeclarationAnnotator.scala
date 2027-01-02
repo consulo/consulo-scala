@@ -1,13 +1,13 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.template.TemplateBuilderFactory
 import consulo.language.editor.CodeInsightUtilCore
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.inspection.ProblemHighlightType
 import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
@@ -62,14 +62,14 @@ object ScGivenAliasDeclarationAnnotator extends ElementAnnotator[ScGivenAliasDec
 
   private class ReplaceWithDeferredGivenQuickFix(
     decl: ScGivenAliasDeclaration
-  ) extends SyntheticIntentionAction with DumbAware {
+  ) extends LocalQuickFix with DumbAware {
     override def startInWriteAction(): Boolean = true
-    override def getText: LocalizeValue        = LocalizeValue.of(fixDescription)
+    override def getName: LocalizeValue = LocalizeValue.of(fixDescription)
 
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+    override def isAvailable(descriptor: ProblemDescriptor): Boolean =
       decl.isValid
 
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
       val deferredGiven =
         ScalaPsiElementFactory.createMethodFromText(
           decl.getText + " = scala.compiletime.deferred",
@@ -84,18 +84,16 @@ object ScGivenAliasDeclarationAnnotator extends ElementAnnotator[ScGivenAliasDec
   val fixDescription: String = ScalaBundle.message("replace.with.deferred.given")
 }
 
-private[element] abstract class AnonymousGivenAliasDeclarationQuickFix(declaration: ScGivenAliasDeclaration) extends IntentionAction {
+private[element] abstract class AnonymousGivenAliasDeclarationQuickFix(declaration: ScGivenAliasDeclaration) extends LocalQuickFix {
   override def startInWriteAction(): Boolean = true
 
-  def getFamilyName: String
-
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
-
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     declaration.isValid && declaration.nameElement.isEmpty
 
-  final override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
+  override final def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val editor = descriptor.getEditor
     doInvoke(using editor, project)
+  }
 
   protected def doInvoke(implicit editor: Editor, project: Project): Unit
 
@@ -108,8 +106,8 @@ private[element] abstract class AnonymousGivenAliasDeclarationQuickFix(declarati
 
 private[element] final class ImplementAnonymousAbstractGivenFix(declaration: ScGivenAliasDeclaration)
   extends AnonymousGivenAliasDeclarationQuickFix(declaration)
-    with DumbAware with SyntheticIntentionAction {
-  override def getFamilyName: String = ScalaBundle.message("family.name.implement.anonymous.abstract.given")
+    with DumbAware {
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.implement.anonymous.abstract.given"))
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =
     new ImplementAnonymousAbstractGivenFix(PsiTreeUtil.findSameElementInCopy(declaration, target))
@@ -132,8 +130,8 @@ private[element] final class ImplementAnonymousAbstractGivenFix(declaration: ScG
 }
 
 private[element] final class NameAnonymousAbstractGivenFix(declaration: ScGivenAliasDeclaration)
-  extends AnonymousGivenAliasDeclarationQuickFix(declaration) with SyntheticIntentionAction {
-  override def getFamilyName: String = ScalaBundle.message("family.name.give.a.name.to.anonymous.abstract.given")
+  extends AnonymousGivenAliasDeclarationQuickFix(declaration) {
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.give.a.name.to.anonymous.abstract.given"))
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =
     new NameAnonymousAbstractGivenFix(PsiTreeUtil.findSameElementInCopy(declaration, target))

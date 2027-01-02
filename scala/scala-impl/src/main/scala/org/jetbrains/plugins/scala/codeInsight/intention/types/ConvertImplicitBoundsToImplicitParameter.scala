@@ -1,16 +1,20 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.util.LanguageUndoUtil
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import consulo.language.impl.psi.CodeEditUtil
 import consulo.language.psi.util.PsiTreeUtil
@@ -34,17 +38,29 @@ import scala.collection.mutable
 import scala.jdk.CollectionConverters._
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ConvertImplicitBoundsToImplicitParameter", fileExtensions = Array("scala"), categories = Array("Scala"))
-class ConvertImplicitBoundsToImplicitParameter extends PsiElementBaseIntentionAction with DumbAware {
-  def getFamilyName: String = ScalaBundle.message("family.name.convert.implicit.bounds")
+class ConvertImplicitBoundsToImplicitParameter extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.ConvertImplicitBoundsToImplicitParameter"
 
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.view.and.context.bounds.to.implicit.parameters"))
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getGroupPath: Array[LocalizeValue] = Array.empty
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.convertImplicitBoundsToImplicitParameterDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.convertImplicitBoundsToImplicitParameterBefore(), ScalaIntentionLocalize.convertImplicitBoundsToImplicitParameterAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.convert.implicit.bounds"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(element)) LocalizeValue.of(ScalaBundle.message("convert.view.and.context.bounds.to.implicit.parameters")) else null
+
+  private def isAvailable(element: PsiElement): Boolean = {
     canBeConverted(element)
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
     val addedParams = doConversion(element)
     if (!isUnitTestMode && !IntentionPreviewUtils.isIntentionPreviewActive)
       runRenamingTemplate(addedParams)

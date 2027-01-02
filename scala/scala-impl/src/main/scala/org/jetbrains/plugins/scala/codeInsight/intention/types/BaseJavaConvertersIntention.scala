@@ -1,8 +1,9 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.localize.LocalizeValue
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.impl.psi.CodeEditUtil
 import consulo.language.psi.scope.GlobalSearchScope
@@ -23,13 +24,21 @@ import org.jetbrains.plugins.scala.shared.project._
 
 import scala.annotation.tailrec
 
-abstract class BaseJavaConvertersIntention(methodName: String) extends PsiElementBaseIntentionAction {
+abstract class BaseJavaConvertersIntention(methodName: String) extends ElementIntentionTool {
 
   def targetCollections(project: Project, scope: GlobalSearchScope): Set[PsiClass]
 
   val alreadyConvertedPrefixes: Set[String]
 
-  override def isAvailable(project: Project, e: Editor, element: PsiElement): Boolean =
+  /**
+   * @return the name of the fix, it does not depend on the place
+   */
+  protected def fixText: LocalizeValue
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.project, element)) fixText else null
+
+  private def isAvailable(project: Project, element: PsiElement): Boolean =
     Option(getTargetExpression(element)).exists { scExpr =>
       implicit val context: Context = Context(scExpr)
 
@@ -63,7 +72,7 @@ abstract class BaseJavaConvertersIntention(methodName: String) extends PsiElemen
       }
     }
 
-  override def invoke(p: Project, e: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
     def addImport(): Unit = {
       val importsHolder: ScImportsHolder =
         Option(PsiTreeUtil.getParentOfType(element, classOf[ScPackaging]))

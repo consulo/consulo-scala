@@ -1,10 +1,10 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.language.editor.inspection.{IntentionAndQuickFixAction, ProblemHighlightType}
+import consulo.language.editor.inspection.ProblemHighlightType
 import consulo.language.ast.ASTNode
 import consulo.language.lexer.StringLiteralLexer
 import consulo.document.Document
@@ -165,7 +165,7 @@ object ScStringLiteralAnnotator extends ElementAnnotator[ScStringLiteral] {
     // But it would be too much for the fix, so we don't provide any.
     // Users should decide for themselves what to do
     val cantProvideQuickFix = char.contains('\r') && !isRawInterpolated
-    lazy val quickFix: Option[IntentionAction] = if (cantProvideQuickFix) None else char.map(new ReplaceUnicodeEscapeWithLiteralCharacterQuickFix(
+    lazy val quickFix: Option[LocalQuickFix] = if (cantProvideQuickFix) None else char.map(new ReplaceUnicodeEscapeWithLiteralCharacterQuickFix(
       segment,
       _,
       isInterpolated = isRawInterpolated,
@@ -239,20 +239,24 @@ object ScStringLiteralAnnotator extends ElementAnnotator[ScStringLiteral] {
     segment: Segment,
     unicodeSequenceChar: Char,
     isInterpolated: Boolean,
-  ) extends IntentionAndQuickFixAction with DumbAware with SyntheticIntentionAction {
+  ) extends LocalQuickFix with DumbAware {
 
     override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.literal.character", unicodeSequenceChar))
 
-    def getFamilyName: String = getName.get
-
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+    override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+      val project = descriptor.getProject
+      val editor = descriptor.getEditor
+      val file = descriptor.getFile
       findDocument(project, file, editor) != null
+    }
 
     override def startInWriteAction(): Boolean = true
 
     override def getFileModifierForPreview(target: PsiFile): FileModifier = this
 
-    override def applyFix(project: Project, file: PsiFile, @Nullable editor: Editor): Unit = {
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+      val file = descriptor.getFile
+      val editor = descriptor.getEditor
       val range = TextRange.create(segment)
       val document = findDocument(project, file, editor)
       if (document != null) {

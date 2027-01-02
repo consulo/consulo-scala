@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.PsiFile
 import consulo.language.psi.util.PsiTreeUtil
@@ -16,12 +15,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 
-final class AddBreakoutQuickFix(expr: ScExpression) extends SyntheticIntentionAction {
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("add.collection.breakout.argument"))
+final class AddBreakoutQuickFix(expr: ScExpression) extends LocalQuickFix {
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("add.collection.breakout.argument"))
 
-  def getFamilyName: String = ScalaBundle.message("family.name.add.collection.breakout")
-
-  override def invoke(project: Project, editor: Editor, psiFile: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
     def createWithClauses(text: String) =
       ScalaPsiElementFactory.createExpressionWithContextFromText(text + "(collection.breakOut)", expr.getContext, expr)
 
@@ -40,7 +37,7 @@ final class AddBreakoutQuickFix(expr: ScExpression) extends SyntheticIntentionAc
 
   override def startInWriteAction(): Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, psiFile: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     AddBreakoutQuickFix.isAvailable(expr)
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =

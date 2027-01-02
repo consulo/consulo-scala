@@ -1,11 +1,11 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.{AutoImportHelper, DaemonCodeAnalyzer}
 import consulo.language.editor.highlight.TextEditorHighlightingPass
 import consulo.language.editor.rawHighlight.HighlightInfo
 import consulo.language.editor.impl.highlight.HighlightInfoProcessor
 import consulo.language.editor.highlight.HighlightingLevelManager
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.annotation.HighlightSeverity
 import consulo.undoRedo.ProjectUndoManager
 import consulo.undoRedo.util.UndoUtil
@@ -38,7 +38,7 @@ class ScalaUnusedImportPass(override val file: PsiFile, editor: Editor, override
     /*runIntentionPassAfter*/ false
   ) with ScalaUnusedImportPassBase {
 
-  override protected def getFixes: List[IntentionAction] = List(new ScalaOptimizeImportsFix, new ScalaEnableOptimizeImportsOnTheFlyFix)
+  override protected def getFixes: List[LocalQuickFix] = List(new ScalaOptimizeImportsFix, new ScalaEnableOptimizeImportsOnTheFlyFix)
 
   private var myHighlights: ju.List[HighlightInfo] = scala.compiletime.uninitialized
   private var myOptimizeImportsRunnable: Option[Runnable] = None

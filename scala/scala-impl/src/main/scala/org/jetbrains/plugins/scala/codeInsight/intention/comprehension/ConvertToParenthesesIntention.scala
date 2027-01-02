@@ -1,14 +1,18 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.comprehension
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import consulo.language.ast.TokenType
 import org.jetbrains.plugins.scala.ScalaBundle
@@ -25,13 +29,25 @@ object ConvertToParenthesesIntention {
 }
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ConvertToParenthesesIntention", fileExtensions = Array("scala"), categories = Array("Scala", "for comprehension"))
-class ConvertToParenthesesIntention extends PsiElementBaseIntentionAction with DumbAware {
-  def getFamilyName: String = FamilyName
+class ConvertToParenthesesIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.ConvertToParenthesesIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupForComprehension())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.convertToParenthesesDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.convertToParenthesesBefore(), ScalaIntentionLocalize.convertToParenthesesAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(FamilyName)
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(element)) getName else null
+
+  private def isAvailable(element: PsiElement): Boolean = {
     element match {
       case e @ Parent(_: ScFor) =>
         List(ScalaTokenTypes.tLBRACE, ScalaTokenTypes.tRBRACE).contains(e.getNode.getElementType) && 
@@ -40,7 +56,7 @@ class ConvertToParenthesesIntention extends PsiElementBaseIntentionAction with D
     }
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
     val statement = element.getParent.asInstanceOf[ScFor]
     ScalaPsiUtil.replaceBracesWithParentheses(statement)
 

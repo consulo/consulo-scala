@@ -1,11 +1,11 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.highlight.TextEditorHighlightingPass
 import consulo.language.editor.rawHighlight.{HighlightDisplayKey, HighlightInfo, HighlightInfoType}
 import consulo.language.editor.inspection.HighlightInfoTypeSeverityByKey
 import consulo.codeEditor.CodeInsightColors
 import consulo.language.editor.highlight.UpdateHighlightersUtil
-import consulo.language.editor.intention.IntentionAction
 import consulo.document.Document
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.{PsiElement, PsiFile}
@@ -64,5 +64,5 @@ trait ScalaUnusedImportPassBase { self: TextEditorHighlightingPass =>
       file.getTextLength, highlights, getColorsScheme, getId): @nowarn("cat=deprecation")
   }
 
-  protected def getFixes: List[IntentionAction]
+  protected def getFixes: List[LocalQuickFix]
 }

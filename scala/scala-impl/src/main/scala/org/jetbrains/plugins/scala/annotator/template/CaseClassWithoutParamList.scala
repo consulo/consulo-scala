@@ -1,11 +1,10 @@
 package org.jetbrains.plugins.scala.annotator.template
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.inspection.ProblemHighlightType
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
@@ -23,7 +22,7 @@ object CaseClassWithoutParamList extends AnnotatorPart[ScClass] with DumbAware {
 
   override def annotate(element: ScClass, typeAware: Boolean)
                        (implicit holder: ScalaAnnotationHolder): Unit = {
-    def createAnnotation(nameId: PsiElement, fixes: Iterable[IntentionAction]): Unit = {
+    def createAnnotation(nameId: PsiElement, fixes: Iterable[LocalQuickFix]): Unit = {
       if (element.scalaLanguageLevel.exists(_ >= ScalaLanguageLevel.Scala_2_11)) {
         val message = ScalaBundle.message("case.classes.without.parameter.list.not.allowed")
         holder.createErrorAnnotation(nameId, message, fixes)
@@ -44,35 +43,31 @@ object CaseClassWithoutParamList extends AnnotatorPart[ScClass] with DumbAware {
   }
 }
 
-final class AddEmptyParenthesesToPrimaryConstructorFix(c: ScClass) extends SyntheticIntentionAction with DumbAware {
+final class AddEmptyParenthesesToPrimaryConstructorFix(c: ScClass) extends LocalQuickFix with DumbAware {
 
-  def getFamilyName: String = ScalaBundle.message("family.name.add.empty.parentheses")
-
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.add.empty.parentheses"))
 
   override def startInWriteAction: Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     c.isValid
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
     c.clauses.foreach(_.addClause(createClauseFromText(features = c)(using c.getManager)))
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =
     new AddEmptyParenthesesToPrimaryConstructorFix(PsiTreeUtil.findSameElementInCopy(c, target))
 }
 
-final class ConvertToObjectFix(c: ScClass) extends SyntheticIntentionAction with DumbAware {
-  def getFamilyName: String = ScalaBundle.message("family.name.convert.to.object")
-
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+final class ConvertToObjectFix(c: ScClass) extends LocalQuickFix with DumbAware {
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.convert.to.object"))
 
   override def startInWriteAction: Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     c.isValid
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
     val classKeywordTextRange = c.targetToken.getTextRange
 
     val objectText = c.getText.patch(

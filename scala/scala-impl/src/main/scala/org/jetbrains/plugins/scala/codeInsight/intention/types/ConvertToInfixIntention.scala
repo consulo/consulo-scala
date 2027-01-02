@@ -1,15 +1,19 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.types
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.util.LanguageUndoUtil
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import consulo.language.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.ScalaBundle
@@ -20,13 +24,25 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTy
 
 /** Converts type element `@@[A, B]` to `(A @@ B)` */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ConvertToInfixIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Type"))
-class ConvertToInfixIntention extends PsiElementBaseIntentionAction with DumbAware {
-  def getFamilyName: String = ScalaBundle.message("family.name.use.infix.type.syntax")
+class ConvertToInfixIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.ConvertToInfixIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupType())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.convertToInfixDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.convertToInfixBefore(), ScalaIntentionLocalize.convertToInfixAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.use.infix.type.syntax"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(element)) getName else null
+
+  private def isAvailable(element: PsiElement): Boolean = {
     element match {
       case Parent((ref: ScStableCodeReference) & Parent(Parent(param: ScParameterizedTypeElement)))
        if param.typeArgList.typeArguments.size == 2 && !ref.refName.forall(_.isLetterOrDigit)  => true
@@ -34,7 +50,7 @@ class ConvertToInfixIntention extends PsiElementBaseIntentionAction with DumbAwa
     }
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
     if (element == null || !element.isValid) return
     val paramTypeElement: ScParameterizedTypeElement = PsiTreeUtil.getParentOfType(element, classOf[ScParameterizedTypeElement], false)
     val Seq(targ1, targ2) = paramTypeElement.typeArgList.typeArguments

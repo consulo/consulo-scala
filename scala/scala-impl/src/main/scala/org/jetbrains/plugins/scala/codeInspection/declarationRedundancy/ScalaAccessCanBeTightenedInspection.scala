@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.codeEditor.CodeInsightColors
 import consulo.colorScheme.TextAttributesKey
 import consulo.annotation.component.ExtensionImpl
@@ -12,7 +13,6 @@ import consulo.language.editor.DaemonCodeAnalyzer
 import consulo.language.editor.rawHighlight.HighlightInfo
 import consulo.language.editor.inspection.PriorityAction.Priority
 import consulo.language.editor.inspection.{FileModifier, PriorityAction}
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.language.editor.annotation.HighlightSeverity
 import consulo.codeEditor.Editor
 import consulo.codeEditor.imaginary.ImaginaryEditor
@@ -107,14 +107,12 @@ private object ScalaAccessCanBeTightenedInspection {
 
   private[declarationRedundancy]
   class MakePrivateQuickFix(element: ScModifierListOwner)
-    extends LocalQuickFixAndIntentionActionOnPsiElement(element)
+    extends EditorQuickFixOnPsiElement(element)
       with PriorityAction {
 
     override val getPriority: PriorityAction.Priority = quickFixPriority(element)
 
     override def getText: LocalizeValue = LocalizeValue.of(ScalaInspectionBundle.message("make.private"))
-
-    def getFamilyName: String = ScalaInspectionBundle.message("change.modifier")
 
     override def invoke(project: Project, file: PsiFile, editor: Editor, startElement: PsiElement, endElement: PsiElement): Unit = {
       if (editor != null && !editor.isInstanceOf[ImaginaryEditor]) { // Batch || Preview

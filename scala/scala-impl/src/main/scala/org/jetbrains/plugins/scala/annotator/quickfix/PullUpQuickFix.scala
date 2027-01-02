@@ -1,16 +1,14 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import org.jetbrains.plugins.scala.util.WriteActionWithProgress
-import consulo.language.editor.intention.AbstractIntentionAction
 import consulo.application.Application
 import consulo.language.editor.ui.navigation.PsiTargetNavigationService
 import consulo.localize.LocalizeValue
 import consulo.undoRedo.CommandProcessor
-import consulo.codeEditor.Editor
 import consulo.application.progress.ProgressIndicator
 import consulo.project.{DumbService, Project}
-import consulo.language.psi.PsiFile
 import consulo.language.psi.resolve.PsiElementProcessor
 import consulo.util.lang.function.ThrowingRunnable
 import consulo.ui.annotation.{RequiredUIAccess => RequiresEdt}
@@ -27,9 +25,9 @@ import org.jetbrains.plugins.scala.api.isUnitTestMode
 import java.util.function.Supplier
 import java.{util => ju}
 
-final class PullUpQuickFix private(member: ScMember, text: String) extends AbstractIntentionAction with SyntheticIntentionAction {
+final class PullUpQuickFix private(member: ScMember, text: String) extends LocalQuickFix {
 
-  override def getText: LocalizeValue = LocalizeValue.of(text)
+  override def getName: LocalizeValue = LocalizeValue.of(text)
 
   import PullUpQuickFix._
 
@@ -37,16 +35,17 @@ final class PullUpQuickFix private(member: ScMember, text: String) extends Abstr
 
   override def startInWriteAction: Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, psiFile: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     selectedMemberWithContainingClass.exists {
       case PullUpExecutor(memberToOverride, sourceClass) =>
         memberToOverride.hasModifierProperty(OVERRIDE) && applicableScalaSupers(sourceClass).nonEmpty
     }
 
-  override def invoke(project: Project, editor: Editor, psiFile: PsiFile): Unit = for {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = for {
     executor <- selectedMemberWithContainingClass
   } {
     implicit val p: Project = project
+    val editor = descriptor.getEditor
     val superClasses = applicableScalaSupers(executor.sourceClass)
 
     if (isUnitTestMode) {

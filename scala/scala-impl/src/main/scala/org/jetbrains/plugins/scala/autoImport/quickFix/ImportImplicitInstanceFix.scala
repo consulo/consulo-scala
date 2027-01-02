@@ -1,6 +1,5 @@
 package org.jetbrains.plugins.scala.autoImport.quickFix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
 import consulo.localize.LocalizeValue
 import consulo.codeEditor.Editor
 import consulo.language.psi.scope.GlobalSearchScope
@@ -25,7 +24,7 @@ import org.jetbrains.plugins.scala.language.util.CommonQualifiedNames.{AnyFqn, A
 final class ImportImplicitInstanceFix private (notFoundImplicitParams: () => Seq[ScalaResolveResult],
                                                owner: ImplicitArgumentsOwner,
                                                popupPosition: PopupPosition)
-  extends ScalaImportElementFix[ImplicitToImport](owner) with SyntheticIntentionAction {
+  extends ScalaImportElementFix[ImplicitToImport](owner) {
 
   override protected def findElementsToImport(): Seq[ImplicitToImport] = implicitsToImport(notFoundImplicitParams(), owner)
 
@@ -37,7 +36,7 @@ final class ImportImplicitInstanceFix private (notFoundImplicitParams: () => Seq
 
   override def isAddUnambiguous: Boolean = false
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getName: LocalizeValue = LocalizeValue.of(textString)
 
   private def textString: String = {
     if (elements.size == 1)
@@ -45,9 +44,6 @@ final class ImportImplicitInstanceFix private (notFoundImplicitParams: () => Seq
     else
       ScalaBundle.message("import.implicit")
   }
-
-  def getFamilyName: String =
-    ScalaBundle.message("import.implicit")
 
   override protected def getHintRange: (Int, Int) = {
     val endOffset = owner.endOffset

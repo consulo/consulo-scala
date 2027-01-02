@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.compiler.highlighting.services.core
 
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.rawHighlight.{HighlightInfo, HighlightInfoType}
-import consulo.language.editor.intention.IntentionAction
 import consulo.project.{DumbService, Project}
 import consulo.document.util.TextRange
 import consulo.language.psi.PsiFile
@@ -50,7 +50,7 @@ private[highlighting] class ExternalHighlightingFixProvider(project: Project) {
   @RequiresReadLock
   def findUnresolvedReferenceFixes(file: PsiFile,
                                    range: TextRange,
-                                   highlightInfoType: HighlightInfoType): Seq[IntentionAction] = {
+                                   highlightInfoType: HighlightInfoType): Seq[LocalQuickFix] = {
     // e.g. on opening project we are in dump mode, and can't do resolve to search quickfixes
     if (file.getProject.isDisposed || highlightInfoType != HighlightInfoType.WRONG_REF || DumbService.isDumb(file.getProject))
       return Seq.empty

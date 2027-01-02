@@ -1,8 +1,8 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.localize.LocalizeValue
 import consulo.language.editor.FileModificationService
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.{PsiElement, PsiFile}
@@ -20,11 +20,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createWildcardNode, createWildcardPattern}
 import org.jetbrains.plugins.scala.util.SideEffectsUtil.hasNoSideEffects
 
-private class DeleteUnusedElementFix(e: ScNamedElement, text: String, val removeBindingOnly: Boolean) extends LocalQuickFixAndIntentionActionOnPsiElement(e) with Comparable[AnyRef] {
+private class DeleteUnusedElementFix(e: ScNamedElement, text: String, val removeBindingOnly: Boolean) extends EditorQuickFixOnPsiElement(e) with Comparable[AnyRef] {
 
   override def getText: LocalizeValue = LocalizeValue.of(text)
-
-  def getFamilyName: String = text
 
   override def startInWriteAction(): Boolean = false
 
@@ -80,7 +78,7 @@ private class DeleteUnusedElementFix(e: ScNamedElement, text: String, val remove
 }
 
 object DeleteUnusedElementFix {
-  def quickfixesFor(e: ScNamedElement): Seq[LocalQuickFixAndIntentionActionOnPsiElement] = {
+  def quickfixesFor(e: ScNamedElement): Seq[EditorQuickFixOnPsiElement] = {
     (e, e.getContext) match {
       case (_: ScFunctionDefinition, extensionBody: ScExtensionBody) if extensionBody.functions.size == 1 => Seq.empty
       case (enumCase: ScEnumCase, _) if enumCase.enumParent.cases.size == 1 => Seq.empty

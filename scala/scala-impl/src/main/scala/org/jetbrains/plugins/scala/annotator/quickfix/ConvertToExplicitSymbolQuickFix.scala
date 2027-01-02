@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
 import consulo.project.Project
 import consulo.language.psi.PsiFile
@@ -14,20 +13,16 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScSymbolLiteral
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 
 final class ConvertToExplicitSymbolQuickFix(symbolLiteral: ScSymbolLiteral)
-  extends SyntheticIntentionAction
+  extends LocalQuickFix
     with DumbAware {
   private val symbolText = symbolLiteral.contentText
 
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.to.explicit.symbol", symbolText))
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("convert.to.explicit.symbol", symbolText))
 
-  def getFamilyName: String = ScalaBundle.message("convert.to.explicit.symbol.family")
-
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     symbolLiteral.isValid
 
-  override def invoke(project: Project,
-                      editor: Editor,
-                      file: PsiFile): Unit =
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit =
     if (symbolLiteral.isValid) {
       val newText = s"""Symbol("$symbolText")"""
       symbolLiteral.replace {

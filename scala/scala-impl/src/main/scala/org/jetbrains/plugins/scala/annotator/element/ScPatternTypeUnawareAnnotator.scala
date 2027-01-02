@@ -1,9 +1,9 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.inspection.ProblemHighlightType
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
@@ -76,16 +76,12 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
       case _                          => None
     }
 
-  private final class ReplaceNamingPatternBindingElementInScala2Fix(binder: PsiElement) extends SyntheticIntentionAction with DumbAware {
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.type", "@"))
-
-    def getFamilyName: String = ScalaBundle.message("family.name.replace.type.with.type.in.vararg.pattern")
-
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = true
+  private final class ReplaceNamingPatternBindingElementInScala2Fix(binder: PsiElement) extends LocalQuickFix with DumbAware {
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.type", "@"))
 
     override def startInWriteAction(): Boolean = true
 
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
       if (!binder.isValid) return
       val pattern = ScalaPsiElementFactory.createPatternFromText(s"List(_ @ _*)", binder)(using project)
       val newBinder = pattern.elements.find(_.elementType == ScalaTokenTypes.tAT)
@@ -96,16 +92,12 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
       new ReplaceNamingPatternBindingElementInScala2Fix(PsiTreeUtil.findSameElementInCopy(binder, target))
   }
 
-  private final class ReplaceNamingPatternBindingElementInScala3Fix(namingPattern: ScNamingPattern) extends SyntheticIntentionAction with DumbAware {
-    override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.type", namingPattern.name + "*"))
-
-    def getFamilyName: String = ScalaBundle.message("family.name.replace.with.scala3.vararg.pattern")
-
-    override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = true
+  private final class ReplaceNamingPatternBindingElementInScala3Fix(namingPattern: ScNamingPattern) extends LocalQuickFix with DumbAware {
+    override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.type", namingPattern.name + "*"))
 
     override def startInWriteAction(): Boolean = true
 
-    override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+    override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
       if (!namingPattern.isValid) return
       val pattern = ScalaPsiElementFactory.createPatternFromText(s"List(${namingPattern.name}*)", namingPattern)(using project)
       val newPattern = pattern.elements.find(_.elementType == ScalaElementType.SEQ_WILDCARD_PATTERN)
@@ -116,7 +108,7 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
       new ReplaceNamingPatternBindingElementInScala3Fix(PsiTreeUtil.findSameElementInCopy(namingPattern, target))
   }
 
-  /*private class ReplaceWithScala3WildcardVarargFix(varargShort: ScSeqWildcard) extends IntentionAction with DumbAware {
+  /*private class ReplaceWithScala3WildcardVarargFix(varargShort: ScSeqWildcard) extends LocalQuickFix with DumbAware {
     override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("replace.with.scala3.wildcard.varargs"))
 
     override def getFamilyName: String = ScalaBundle.message("family.name.replace.old.varags.with.scala3.varargs.pattern")

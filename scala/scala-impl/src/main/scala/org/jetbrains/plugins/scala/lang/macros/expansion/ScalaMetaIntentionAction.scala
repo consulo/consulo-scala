@@ -1,11 +1,8 @@
 package org.jetbrains.plugins.scala.lang.macros.expansion
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import org.jetbrains.annotations.NonNls
 
-abstract class ScalaMetaIntentionAction extends IntentionAction {
-  @NonNls
-  def getFamilyName: String = "Scala.meta"
-
+abstract class ScalaMetaIntentionAction extends LocalQuickFix {
   override def startInWriteAction(): Boolean = true
 }

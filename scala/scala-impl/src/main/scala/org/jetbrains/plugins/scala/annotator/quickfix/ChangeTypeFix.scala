@@ -1,12 +1,11 @@
 package org.jetbrains.plugins.scala.annotator.quickfix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.localize.LocalizeValue
 import consulo.language.editor.util.LanguageUndoUtil
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.intention.IntentionAction
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.PsiFile
 import consulo.language.psi.util.PsiTreeUtil
@@ -25,13 +24,13 @@ final class ChangeTypeFix(
   typeElement: ScTypeElement,
   newTypeOriginal: ScType,
   widenNewType: Boolean = true
-) extends SyntheticIntentionAction {
+) extends LocalQuickFix {
 
   private lazy val newType: ScType =
     if (widenNewType) newTypeOriginal.widen
     else newTypeOriginal
 
-  override val getText: LocalizeValue = LocalizeValue.of {
+  override val getName: LocalizeValue = LocalizeValue.of {
     implicit val tpc: TypePresentationContext = TypePresentationContext(typeElement)
     val (oldTypeDescription, newTypeDescription) = typeElement.`type`() match {
       case Right(oldType) => TypePresentation.different(oldType, newType)
@@ -40,14 +39,13 @@ final class ChangeTypeFix(
     ScalaBundle.message("change.type.to", oldTypeDescription, newTypeDescription)
   }
 
-  def getFamilyName: String = ScalaBundle.message("family.name.change.type")
-
   override def startInWriteAction: Boolean = true
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean =
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean =
     typeElement.isValid
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val file = descriptor.getFile
     if (!typeElement.isValid) return
     if (!IntentionPreviewUtils.prepareElementForWrite(typeElement.getContainingFile)) return
     if (typeElement.getParent == null || typeElement.getParent.getNode == null) return

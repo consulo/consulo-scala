@@ -1,8 +1,8 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.localize.LocalizeValue
 import consulo.language.editor.inspection.FileModifier
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
@@ -20,7 +20,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
  * project.
  */
 private final class AddScalaAnnotationUnusedQuickFix(named: ScNamedElement)
-  extends LocalQuickFixAndIntentionActionOnPsiElement(named) {
+  extends EditorQuickFixOnPsiElement(named) {
   
   override def invoke(project: Project, file: PsiFile, editor: Editor, startElement: PsiElement, endElement: PsiElement): Unit =
     named.nameContext match {
@@ -32,8 +32,6 @@ private final class AddScalaAnnotationUnusedQuickFix(named: ScNamedElement)
     }
 
   override def getText: LocalizeValue = LocalizeValue.of(ScalaInspectionBundle.message("annotate.declaration.with.unused"))
-
-  def getFamilyName: String = getText.get
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =
     new AddScalaAnnotationUnusedQuickFix(PsiTreeUtil.findSameElementInCopy(named, target))

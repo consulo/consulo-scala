@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.annotator.hints
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.ui.awt.HintUtil
 import consulo.codeEditor.Editor
 import consulo.ui.ex.popup.{JBPopup, JBPopupFactory}
@@ -54,10 +55,10 @@ private object PopupUI {
 
   // upstream: the content was rendered by LineTooltipRenderer with a TooltipAction (internal API in Consulo),
   // here it is an information label with a link to the action ("show all actions" link is not available)
-  def apply(message: String, action: IntentionAction, element: PsiElement, editor: Editor): PopupUI = {
+  def apply(message: String, action: LocalQuickFix, element: PsiElement, editor: Editor): PopupUI = {
     val uiRef = Ref.create[PopupUI]()
 
-    val text = s"<html><body>$message<br/><a href=\"$ActionHref\">${StringUtil.escapeXmlEntities(action.getText.get)}</a></body></html>"
+    val text = s"<html><body>$message<br/><a href=\"$ActionHref\">${StringUtil.escapeXmlEntities(action.getName.get)}</a></body></html>"
     val hyperlinkListener: HyperlinkListener = event =>
       if (event.getEventType == HyperlinkEvent.EventType.ACTIVATED && event.getDescription == ActionHref)
         execute(action, element, editor, uiRef.get())
@@ -89,12 +90,12 @@ private object PopupUI {
     ui
   }
 
-  private def execute(action: IntentionAction, element: PsiElement, editor: Editor, popupUi: PopupUI): Unit = {
+  private def execute(action: LocalQuickFix, element: PsiElement, editor: Editor, popupUi: PopupUI): Unit = {
     val popupLocation = popupUi.popup.getLocationOnScreen
     popupUi.cancel()
     if (element.isValid) {
       PopupPosition.withCustomPopupLocation(editor, popupLocation) {
-        action.invoke(element.getProject, editor, element.getContainingFile)
+        action.applyFix(element.getProject, IntentionContext.of(element.getProject, editor, element.getContainingFile).createDescriptor(action))
       }
     }
   }

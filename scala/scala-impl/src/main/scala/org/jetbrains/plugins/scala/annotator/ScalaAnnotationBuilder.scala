@@ -1,6 +1,5 @@
 package org.jetbrains.plugins.scala.annotator
 
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.rawHighlight.HighlightDisplayKey
 import consulo.language.editor.inspection.{LocalQuickFix, ProblemDescriptor, ProblemHighlightType}
 import consulo.language.ast.ASTNode
@@ -147,10 +146,10 @@ trait ScalaAnnotationBuilder {
 
   /**
    * Registers quick fix for this annotation.
-   * If you want to tweak the fix, e.g. modify its range, please use {@link newFix ( IntentionAction )} instead.
+   * If you want to tweak the fix, e.g. modify its range, please use {@link newFix ( LocalQuickFix )} instead.
    * This is an intermediate method in the creating new annotation pipeline.
    */
-  def withFix(fix: IntentionAction): this.type
+  def withFix(fix: LocalQuickFix): this.type
 
   /**
    * Begin registration of the new quickfix associated with the annotation.
@@ -158,7 +157,7 @@ trait ScalaAnnotationBuilder {
    *
    * @param fix an intention action to be shown for the annotation as a quick fix
    */
-  def newFix(fix: IntentionAction): ScalaAnnotationBuilder.FixBuilder
+  def newFix(fix: LocalQuickFix): ScalaAnnotationBuilder.FixBuilder
 
   /**
    * Begin registration of the new quickfix associated with the annotation.

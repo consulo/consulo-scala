@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.hints
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.psi.PsiElement
 import org.jetbrains.annotations.Nls
 
@@ -16,11 +16,11 @@ object ErrorTooltip {
 
   def apply(@Nls message: String): ErrorTooltip = JustText(message)
 
-  def apply(@Nls message: String, action: IntentionAction, element: PsiElement): ErrorTooltip = {
+  def apply(@Nls message: String, action: LocalQuickFix, element: PsiElement): ErrorTooltip = {
     WithAction(message, action, element)
   }
 
   case class JustText(override val message: String) extends ErrorTooltip
 
-  case class WithAction(override val message: String, action: IntentionAction, element: PsiElement) extends ErrorTooltip
+  case class WithAction(override val message: String, action: LocalQuickFix, element: PsiElement) extends ErrorTooltip
 }

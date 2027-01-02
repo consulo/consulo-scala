@@ -2,17 +2,17 @@ package org.jetbrains.plugins.scala.codeInspection
 
 import consulo.codeEditor.Editor
 import consulo.document.util.TextRange
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement
 import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiFile}
 import consulo.localize.LocalizeValue
 import consulo.project.Project
 
 /**
  * Consulo replacement of IntelliJ `PsiUpdateModCommandAction` / `PsiBasedModCommandAction`:
- * a regular quick fix (and intention) which updates the original PSI inside a write action.
+ * a regular quick fix which updates the original PSI inside a write action.
  */
 abstract class PsiUpdateFix[T <: PsiElement](element: T)
-  extends LocalQuickFixAndIntentionActionOnPsiElement(element) {
+  extends EditorQuickFixOnPsiElement(element) {
 
   def getFamilyName: String
 
@@ -36,7 +36,7 @@ abstract class PsiUpdateFixOnTwoPsiElements[T <: PsiElement, U <: PsiElement](
   val getFamilyName: String,
   startElement: T,
   endElement: U,
-) extends LocalQuickFixAndIntentionActionOnPsiElement(startElement, endElement) {
+) extends EditorQuickFixOnPsiElement(startElement, endElement) {
 
   override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
 

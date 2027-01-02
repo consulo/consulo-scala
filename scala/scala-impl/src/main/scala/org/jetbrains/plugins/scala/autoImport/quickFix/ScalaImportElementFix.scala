@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.autoImport.quickFix
 
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.annotation.component.ComponentScope
 import consulo.annotation.component.ServiceAPI
 import consulo.annotation.component.ServiceImpl
@@ -16,7 +17,7 @@ import consulo.codeEditor.{Editor, LogicalPosition}
 import consulo.project.Project
 import consulo.component.util.ModificationTracker
 import consulo.document.util.TextRange
-import consulo.language.psi.{PsiElement, PsiFile}
+import consulo.language.psi.PsiElement
 import consulo.application.util.concurrent.AppExecutorUtil
 import org.jetbrains.plugins.scala.autoImport.quickFix.Presentation.htmlWithBody
 import org.jetbrains.plugins.scala.autoImport.quickFix.ScalaImportElementFix._
@@ -59,9 +60,8 @@ abstract class ScalaImportElementFix[Element <: ElementToImport](val place: PsiE
   override def getPriority: PriorityAction.Priority =
     PriorityAction.Priority.TOP
 
-  override def isAvailable(project: Project,
-                           editor: Editor,
-                           file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
+    val editor = descriptor.getEditor
     if (editor != null) {
       try {
         scheduleComputationOnce(editor)
@@ -72,7 +72,7 @@ abstract class ScalaImportElementFix[Element <: ElementToImport](val place: PsiE
       }
     }
 
-    isAvailable && file.hasScalaPsi
+    isAvailable && descriptor.getFile.hasScalaPsi
   }
 
   def isAvailable: Boolean = place.isValid && elements.nonEmpty && isUpToDate
@@ -101,17 +101,15 @@ abstract class ScalaImportElementFix[Element <: ElementToImport](val place: PsiE
     else false
   }
 
-  override def invoke(project: Project,
-                      editor: Editor,
-                      file: PsiFile): Unit = executeUndoTransparentAction {
-    if (isAvailable(project, editor, file)) {
-      createAddImportAction(editor).execute()
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = executeUndoTransparentAction {
+    if (isAvailable(descriptor)) {
+      createAddImportAction(descriptor.getEditor).execute()
     }
   }
 
   override def startInWriteAction: Boolean = true
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo =
     IntentionPreviewInfo.EMPTY
 
   protected def getHintRange: (Int, Int) = hintRange(place)

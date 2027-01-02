@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.inspection.ProblemHighlightType
 import consulo.language.psi.{PsiElement, PsiErrorElement, PsiNamedElement, PsiPackage}
 import com.intellij.java.language.psi.{PsiMethod, PsiParameter}
@@ -305,7 +305,7 @@ object ScReferenceAnnotator extends ElementAnnotator[ScReference] {
 
     if (typeAware && resolve.length != 1 && !(refElement.containingScalaFile.exists(_.isMultipleDeclarationsAllowed) && isTopLevelResolve)) {
       val parent = refElement.getParent
-      def addCreateApplyOrUnapplyFix(errorWithRefName: String => String, fix: ScTypeDefinition => IntentionAction): Boolean = {
+      def addCreateApplyOrUnapplyFix(errorWithRefName: String => String, fix: ScTypeDefinition => LocalQuickFix): Boolean = {
         val refWithoutArgs = ScalaPsiElementFactory.createReferenceFromText(refElement.getText, parent.getContext, parent)
         if (refWithoutArgs != null && refWithoutArgs.multiResolveScala(false).exists(!_.getElement.isInstanceOf[PsiPackage])) {
           // We can't resolve the method call A(arg1, arg2), but we can resolve A. Highlight this differently.

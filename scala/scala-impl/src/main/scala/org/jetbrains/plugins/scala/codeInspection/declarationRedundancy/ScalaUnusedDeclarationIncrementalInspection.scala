@@ -1,6 +1,5 @@
 package org.jetbrains.plugins.scala.codeInspection.declarationRedundancy
 
-import consulo.language.editor.intention.IntentionWrapper
 import consulo.language.editor.inspection.ProblemsHolder
 import consulo.xml.language.XMLLanguage
 import consulo.language.psi.scope.LocalSearchScope
@@ -70,7 +69,7 @@ trait ScalaUnusedDeclarationIncrementalInspection { this: ScalaUnusedDeclaration
       }
       if (!isImplicit && !ScalaCodeStyleSettings.getInstance(stmt.getProject).isAlwaysUsedImport(reference.qualName)) {
         holder.registerProblem(e, ScalaInspectionBundle.message("unused.import.statement"),
-          new IntentionWrapper(new ScalaOptimizeImportsFix()), new IntentionWrapper(new MarkImportAsAlwaysUsed(reference.qualName)))
+          new ScalaOptimizeImportsFix(), new MarkImportAsAlwaysUsed(reference.qualName))
       }
     }
   }

@@ -1,31 +1,52 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.stringLiteral
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes.{tMULTILINE_STRING, tSTRING}
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.InsertGapIntoStringIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Strings"))
-final class InsertGapIntoStringIntention extends PsiElementBaseIntentionAction with DumbAware {
-
+final class InsertGapIntoStringIntention extends ElementIntentionTool with DumbAware {
   import InsertGapIntoStringIntention._
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getId: String = "scala.InsertGapIntoStringIntention"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.insertGapIntoStringDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.insertGapIntoStringBefore(), ScalaIntentionLocalize.insertGapIntoStringAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("family.name.insert.gap"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) LocalizeValue.of(ScalaCodeInsightBundle.message("insert.gap.with.concatenation")) else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean = {
     val replacement = getReplacement(editor, element)
     replacement.isDefined
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val editor = context.editor
     val replacement = getReplacement(editor, element)
     replacement.foreach {
       case (text, caretMove) => IntentionPreviewUtils.write { () =>
@@ -35,10 +56,6 @@ final class InsertGapIntoStringIntention extends PsiElementBaseIntentionAction w
       }
     }
   }
-
-  def getFamilyName: String = ScalaCodeInsightBundle.message("family.name.insert.gap")
-
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaCodeInsightBundle.message("insert.gap.with.concatenation"))
 }
 
 object InsertGapIntoStringIntention {

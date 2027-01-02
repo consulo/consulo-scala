@@ -3,11 +3,17 @@ package codeInsight
 package intention
 package stringLiteral
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.Language
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import org.jetbrains.plugins.scala.codeInsight.messages.ScalaCodeInsightBundle
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.{IntentionMetaData, PsiElementBaseIntentionAction}
 import consulo.localize.LocalizeValue
-import consulo.codeEditor.Editor
 import consulo.project.Project
 import consulo.language.editor.inspection.scheme.InspectionProjectProfileManager
 import consulo.language.psi.PsiElement
@@ -27,11 +33,9 @@ sealed abstract class FormatConversionIntention[P <: StringParser](
   text: String,
   protected val parser: P,
   protected val formatter: StringFormatter
-) extends PsiElementBaseIntentionAction {
+) extends ElementIntentionTool {
 
-  override def getText: LocalizeValue = LocalizeValue.of(text)
-
-  def getFamilyName: String = text
+  override def getName: LocalizeValue = LocalizeValue.of(text)
 
   protected def findCandidates(element: PsiElement): Seq[PsiElement] =
     element.withParentsInFile.takeWhile(!_.is[ScBlock]).toSeq
@@ -48,10 +52,10 @@ sealed abstract class FormatConversionIntention[P <: StringParser](
       }
   }
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
-    findTargetIn(element).isDefined
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (findTargetIn(element).isDefined) getName else null
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
     val (target, parts) = findTargetIn(element) match {
       case Some(value) => value
       case _ => return
@@ -60,59 +64,125 @@ sealed abstract class FormatConversionIntention[P <: StringParser](
     val replacement = ScalaPsiElementFactory.createExpressionFromText(stringFormatted, element)(using element.getProject)
     target.replace(replacement) match {
       case literal: ScStringLiteral if literal.isMultiLineString =>
-        MultilineStringUtil.addMarginsAndFormatMLString(literal, editor.getDocument)
+        MultilineStringUtil.addMarginsAndFormatMLString(literal, context.editor.getDocument)
       case _ =>
     }
   }
 }
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionFormattedToInterpolated", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "Formatted strings"))
 final class FormatConversionIntentionFormattedToInterpolated extends FormatConversionIntention(
   FormatConversionIntention.ConvertToInterpolated,
   FormattedStringParser,
   InterpolatedStringFormatter(ScInterpolatedStringLiteral.Kind.Standard)
-)
+) {
+  override def getId: String = "scala.FormatConversionIntentionFormattedToInterpolated"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupFormattedStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionFormattedToInterpolatedDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionFormattedToInterpolatedBefore(), ScalaIntentionLocalize.formatConversionIntentionFormattedToInterpolatedAfter())
+  )
+}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionInterpolatedToFormatted", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "Interpolated strings"))
 final class FormatConversionIntentionInterpolatedToFormatted extends FormatConversionIntention(
   FormatConversionIntention.ConvertToFormatted,
   InterpolatedStringParser,
   FormattedStringFormatter
-)
+) {
+  override def getId: String = "scala.FormatConversionIntentionInterpolatedToFormatted"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupInterpolatedStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionInterpolatedToFormattedDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionInterpolatedToFormattedBefore(), ScalaIntentionLocalize.formatConversionIntentionInterpolatedToFormattedAfter())
+  )
+}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionStringConcatenationToFormatted", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "String concatenations"))
 final class FormatConversionIntentionStringConcatenationToFormatted extends FormatConversionIntention(
   FormatConversionIntention.ConvertToFormatted,
   StringConcatenationParser,
   FormattedStringFormatter
-) with FormatConversionIntention.StringConcatenationToAnyBase
+) with FormatConversionIntention.StringConcatenationToAnyBase {
+  override def getId: String = "scala.FormatConversionIntentionStringConcatenationToFormatted"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupStringConcatenations())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToFormattedDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToFormattedBefore(), ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToFormattedAfter())
+  )
+}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionStringConcatenationToInterpolated", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "String concatenations"))
 final class FormatConversionIntentionStringConcatenationToInterpolated extends FormatConversionIntention(
   FormatConversionIntention.ConvertToInterpolated,
   StringConcatenationParser,
   InterpolatedStringFormatter(ScInterpolatedStringLiteral.Kind.Standard)
-) with FormatConversionIntention.StringConcatenationToAnyBase
+) with FormatConversionIntention.StringConcatenationToAnyBase {
+  override def getId: String = "scala.FormatConversionIntentionStringConcatenationToInterpolated"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupStringConcatenations())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToInterpolatedDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToInterpolatedBefore(), ScalaIntentionLocalize.formatConversionIntentionStringConcatenationToInterpolatedAfter())
+  )
+}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionFormattedToStringConcatenation", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "Formatted strings"))
 final class FormatConversionIntentionFormattedToStringConcatenation extends FormatConversionIntention(
   FormatConversionIntention.ConvertToStringConcat,
   FormattedStringParser,
   StringConcatenationFormatter
-) with FormatConversionIntention.AnyToStringConcatenationBase
+) with FormatConversionIntention.AnyToStringConcatenationBase {
+  override def getId: String = "scala.FormatConversionIntentionFormattedToStringConcatenation"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupFormattedStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionFormattedToStringConcatenationDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionFormattedToStringConcatenationBefore(), ScalaIntentionLocalize.formatConversionIntentionFormattedToStringConcatenationAfter())
+  )
+}
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.FormatConversionIntentionInterpolatedToStringConcatenation", fileExtensions = Array("scala"), categories = Array("Scala", "Strings", "Interpolated strings"))
 final class FormatConversionIntentionInterpolatedToStringConcatenation extends FormatConversionIntention(
   FormatConversionIntention.ConvertToStringConcat,
   InterpolatedStringParser,
   StringConcatenationFormatter
-) with FormatConversionIntention.AnyToStringConcatenationBase
+) with FormatConversionIntention.AnyToStringConcatenationBase {
+  override def getId: String = "scala.FormatConversionIntentionInterpolatedToStringConcatenation"
+
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupStrings(), ScalaIntentionLocalize.groupInterpolatedStrings())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.formatConversionIntentionInterpolatedToStringConcatenationDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.formatConversionIntentionInterpolatedToStringConcatenationBefore(), ScalaIntentionLocalize.formatConversionIntentionInterpolatedToStringConcatenationAfter())
+  )
+}
 
 object FormatConversionIntention {
   val ConvertToStringConcat: String = ScalaCodeInsightBundle.message("convert.to.string.concatenation")
@@ -136,7 +206,7 @@ object FormatConversionIntention {
     self: FormatConversionIntention[?] =>
 
     // just run the tests...
-    override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+    override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
       val (target, parts) = findTargetIn(element) match {
         case Some(value) => value
         case _ => return

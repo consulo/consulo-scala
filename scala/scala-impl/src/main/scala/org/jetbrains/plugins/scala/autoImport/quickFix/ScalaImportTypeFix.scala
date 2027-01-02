@@ -1,10 +1,9 @@
 package org.jetbrains.plugins.scala.autoImport.quickFix
 
-import consulo.language.editor.intention.SyntheticIntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.annotation.component.ExtensionImpl
 
 import consulo.localize.LocalizeValue
-import consulo.language.editor.intention.IntentionAction
 import consulo.codeEditor.Editor
 import consulo.project.Project
 import com.intellij.java.language.psi.{PsiClass, PsiMember, PsiMethod}
@@ -35,9 +34,9 @@ import org.jetbrains.plugins.scala.settings._
 import org.jetbrains.plugins.scala.compilersettings.settings._
 
 final class ScalaImportTypeFix private (ref: ScReference)
-  extends ScalaImportElementFix[ElementToImport](ref) with SyntheticIntentionAction {
+  extends ScalaImportElementFix[ElementToImport](ref) {
 
-  override def getText: LocalizeValue = LocalizeValue.of(textString)
+  override def getName: LocalizeValue = LocalizeValue.of(textString)
 
   private def textString: String = elements match {
     case Seq(head) =>
@@ -59,8 +58,6 @@ final class ScalaImportTypeFix private (ref: ScReference)
     val showForMethods = psiElements.exists(_.is[PsiMethod, ScTypedDefinition]) && settings.SHOW_IMPORT_POPUP_STATIC_METHODS
     super.shouldShowHint() && (showForClasses || showForMethods)
   }
-
-  def getFamilyName: String = ScalaBundle.message("import.class")
 
   override def isAvailable: Boolean =
     super.isAvailable && ref.qualifier.isEmpty && !isSugarCallReference
@@ -230,5 +227,5 @@ object ScalaImportTypeFix {
 final class ScalaImportTypeFixProvider extends UnresolvedReferenceFixProvider {
   import ScalaImportTypeFix._
 
-  override def fixesFor(reference: ScReference): Seq[IntentionAction] = Seq(ScalaImportTypeFix(reference))
+  override def fixesFor(reference: ScReference): Seq[LocalQuickFix] = Seq(ScalaImportTypeFix(reference))
 }

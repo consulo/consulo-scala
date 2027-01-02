@@ -1,16 +1,21 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.expression
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.language.editor.hint.HintManager
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.application.ApplicationManager
 import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaBundle
@@ -28,13 +33,25 @@ import scala.collection.mutable
 import scala.util.chaining.scalaUtilChainingOps
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ConvertParameterToUnderscoreIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Expressions"))
-final class ConvertParameterToUnderscoreIntention extends PsiElementBaseIntentionAction {
-  def getFamilyName: String = ScalaBundle.message("family.name.convert.parameter.to.underscore.section")
+final class ConvertParameterToUnderscoreIntention extends ElementIntentionTool {
+  override def getId: String = "scala.ConvertParameterToUnderscoreIntention"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupExpressions())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.convertParameterToUnderscoreDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.convertParameterToUnderscoreBefore(), ScalaIntentionLocalize.convertParameterToUnderscoreAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.convert.parameter.to.underscore.section"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(context.editor, element)) getName else null
+
+  private def isAvailable(editor: Editor, element: PsiElement): Boolean =
     Option(PsiTreeUtil.getParentOfType(element, classOf[ScFunctionExpr], false)) match {
       case Some(expr: ScFunctionExpr) =>
         val range = expr.params.getTextRange
@@ -44,7 +61,9 @@ final class ConvertParameterToUnderscoreIntention extends PsiElementBaseIntentio
         false
     }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit =
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     Option(PsiTreeUtil.getParentOfType(element, classOf[ScFunctionExpr], false)) match {
       case Some(expr: ScFunctionExpr) if expr.isValid =>
         createExpressionToIntroduce(expr, withoutParameterTypes = false) match {
@@ -64,6 +83,7 @@ final class ConvertParameterToUnderscoreIntention extends PsiElementBaseIntentio
         }
       case _ =>
     }
+  }
 }
 
 object ConvertParameterToUnderscoreIntention {

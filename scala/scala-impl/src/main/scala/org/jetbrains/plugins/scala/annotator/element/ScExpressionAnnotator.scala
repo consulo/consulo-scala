@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.element
 
-import consulo.language.editor.intention.IntentionAction
+import consulo.language.editor.inspection.LocalQuickFix
 import consulo.language.editor.annotation.HighlightSeverity
 import consulo.document.util.TextRange
 import consulo.language.psi.PsiDocumentManager
@@ -212,8 +212,8 @@ object ScExpressionAnnotator extends ElementAnnotator[ScExpression] {
               if (shouldIgnoreTypeMismatchIn(element, fromFunctionLiteral)) {
                 return
               }
-              var fixes: Seq[(IntentionAction, TextRange)] = Seq.empty
-              def addFix(fix: IntentionAction): Unit = {
+              var fixes: Seq[(LocalQuickFix, TextRange)] = Seq.empty
+              def addFix(fix: LocalQuickFix): Unit = {
                 fixes :+= (fix, element.getTextRange)
               }
 

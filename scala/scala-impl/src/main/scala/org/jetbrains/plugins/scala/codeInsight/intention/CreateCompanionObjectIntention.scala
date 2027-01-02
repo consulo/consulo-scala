@@ -1,11 +1,17 @@
 package org.jetbrains.plugins.scala.codeInsight.intention
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewUtils
 import consulo.codeEditor.Editor
 import consulo.application.dumb.DumbAware
@@ -24,11 +30,24 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
   * 5/21/2016
   */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.CreateCompanionObjectIntention", fileExtensions = Array("scala"), categories = Array("Scala"))
-class CreateCompanionObjectIntention extends PsiElementBaseIntentionAction with DumbAware {
-  override def getText: LocalizeValue = LocalizeValue.of(ScalaBundle.message("create.companion.object.for.class"))
+class CreateCompanionObjectIntention extends ElementIntentionTool with DumbAware {
+  override def getId: String = "scala.CreateCompanionObjectIntention"
 
-  override def invoke(project: Project, editor: Editor, psiElement: PsiElement): Unit = {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array.empty
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.createCompanionObjectDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.createCompanionObjectBefore(), ScalaIntentionLocalize.createCompanionObjectAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.create.companion.object"))
+
+  override protected def applyFix(context: IntentionContext, psiElement: PsiElement): Unit = {
+    val project = context.project
+    val editor = context.editor
     getTypeIfAvailable(psiElement).foreach { clazz =>
       val companion = createCompanionObject(clazz)
       val parent = clazz.getParent
@@ -41,7 +60,10 @@ class CreateCompanionObjectIntention extends PsiElementBaseIntentionAction with 
     }
   }
 
-  override def isAvailable(project: Project, editor: Editor, psiElement: PsiElement): Boolean =
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(element)) LocalizeValue.of(ScalaBundle.message("create.companion.object.for.class")) else null
+
+  private def isAvailable(psiElement: PsiElement): Boolean =
     getTypeIfAvailable(psiElement).exists(_.baseCompanion.isEmpty)
 
   private def moveCaret(project: Project, editor: Editor, obj: PsiElement): Unit = {
@@ -59,8 +81,6 @@ class CreateCompanionObjectIntention extends PsiElementBaseIntentionAction with 
       case _ => None
     }
   }
-
-  def getFamilyName: String = ScalaBundle.message("family.name.create.companion.object")
 }
 
 object CreateCompanionObjectIntention {

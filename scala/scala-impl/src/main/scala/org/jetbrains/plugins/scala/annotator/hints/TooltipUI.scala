@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.annotator.hints
 
+import consulo.language.editor.intention.IntentionContext
 import consulo.codeEditor.Editor
 
 import java.awt.Point
@@ -28,7 +29,7 @@ object TooltipUI {
       case ErrorTooltip.JustText(message) =>
         HintUI(message)
       case ErrorTooltip.WithAction(message, action, element) =>
-        if (element.isValid && action.isAvailable(element.getProject, editor, element.getContainingFile))
+        if (element.isValid && action.isAvailable(IntentionContext.of(element.getProject, editor, element.getContainingFile).createDescriptor(action)))
           PopupUI(message, action, element, editor)
         else
           HintUI(message)

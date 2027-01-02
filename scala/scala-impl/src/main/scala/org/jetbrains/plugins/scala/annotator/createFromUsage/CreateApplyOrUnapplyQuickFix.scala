@@ -1,15 +1,15 @@
 package org.jetbrains.plugins.scala.annotator.createFromUsage
 
+import consulo.language.editor.inspection.LocalQuickFix
+import consulo.language.editor.inspection.ProblemDescriptor
 import consulo.language.editor.template.TemplateBuilderFactory
-import consulo.language.editor.intention.IntentionAction
 import consulo.language.editor.intention.preview.{IntentionPreviewInfo, IntentionPreviewUtils}
 import consulo.language.editor.template.TemplateBuilder
 import consulo.language.editor.{CodeInsightUtilCore, FileModificationService}
-import consulo.codeEditor.Editor
 import consulo.fileEditor.history.IdeDocumentHistory
 import consulo.project.Project
 import consulo.language.psi.util.PsiTreeUtil
-import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiFile}
+import consulo.language.psi.{PsiDocumentManager, PsiElement}
 import org.jetbrains.plugins.scala.annotator.TemplateUtils
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
@@ -25,10 +25,10 @@ import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 import scala.util.chaining.scalaUtilChainingOps
 
 abstract class CreateApplyOrUnapplyQuickFix(td: ScTypeDefinition)
-        extends IntentionAction {
+        extends LocalQuickFix {
   private implicit val ctx: ProjectContext = td.projectContext
 
-  override def isAvailable(project: Project, editor: Editor, file: PsiFile): Boolean = {
+  override def isAvailable(descriptor: ProblemDescriptor): Boolean = {
     if (!td.isValid) return false
     td.getContainingFile match {
       case _: ScalaCodeFragment => false
@@ -66,7 +66,9 @@ abstract class CreateApplyOrUnapplyQuickFix(td: ScTypeDefinition)
     }
   }
 
-  override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
+  override def applyFix(project: Project, descriptor: ProblemDescriptor): Unit = {
+    val editor = descriptor.getEditor
+    val file = descriptor.getFile
     PsiDocumentManager.getInstance(project).commitAllDocuments()
 
     if (!FileModificationService.getInstance.prepareFileForWrite(file)) return
@@ -87,7 +89,8 @@ abstract class CreateApplyOrUnapplyQuickFix(td: ScTypeDefinition)
     }
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
+  override def generatePreview(project: Project, previewDescriptor: ProblemDescriptor): IntentionPreviewInfo = {
+    val file = previewDescriptor.getFile
     if (td.getContainingFile != IntentionPreviewUtils.getOriginalFile(file)) return IntentionPreviewInfo.EMPTY
     createAndAdjustEntity(PsiTreeUtil.findSameElementInCopy(td, file))
     IntentionPreviewInfo.DIFF

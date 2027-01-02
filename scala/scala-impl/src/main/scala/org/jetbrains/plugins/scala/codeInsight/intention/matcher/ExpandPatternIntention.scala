@@ -1,16 +1,20 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.matcher
 
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
 import consulo.localize.LocalizeValue
 import consulo.language.editor.FileModificationService
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
 import consulo.language.editor.intention.preview.IntentionPreviewInfo
-import consulo.codeEditor.Editor
 import consulo.fileEditor.history.IdeDocumentHistory
-import consulo.project.Project
-import consulo.language.psi.{PsiDocumentManager, PsiElement, PsiFile}
+import consulo.language.psi.{PsiDocumentManager, PsiElement}
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, _}
@@ -28,20 +32,31 @@ import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt}
   */
 // TODO avoid name clashes, avoid more FQNs with adjustTypes.
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.ExpandPatternIntention", fileExtensions = Array("scala"), categories = Array("Scala", "Pattern matching"))
-class ExpandPatternIntention extends PsiElementBaseIntentionAction {
-  def getFamilyName: String = ScalaBundle.message("family.name.expand.to.constructor.pattern")
+class ExpandPatternIntention extends ElementIntentionTool {
+  override def getId: String = "scala.ExpandPatternIntention"
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean = {
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
+
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupPatternMatching())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.expandPatternDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.expandPatternBefore(), ScalaIntentionLocalize.expandPatternAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.expand.to.constructor.pattern"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue = {
     findReferencePattern(element) match {
       case Some((_, newPatternText)) =>
-        setText(LocalizeValue.of(ScalaBundle.message("expand.to.new.pattern", StringUtils.abbreviate(newPatternText, 25))))
-        true
-      case _ => false
+        LocalizeValue.of(ScalaBundle.message("expand.to.new.pattern", StringUtils.abbreviate(newPatternText, 25)))
+      case _ => null
     }
   }
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = {
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit = {
+    val project = context.project
     findReferencePattern(element) match {
       case Some((origPattern, newPatternText)) =>
         PsiDocumentManager.getInstance(project).commitAllDocuments()
@@ -54,8 +69,8 @@ class ExpandPatternIntention extends PsiElementBaseIntentionAction {
     }
   }
 
-  override def generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = {
-    val element = file.findElementAt(editor.getCaretModel.getOffset)
+  override protected def generatePreview(context: IntentionContext): IntentionPreviewInfo = {
+    val element = context.findLeaf()
     findReferencePattern(element) match {
       case Some((origPattern, newPatternText)) =>
         val newPattern = createPatternFromText(newPatternText, element)(using element.getManager)

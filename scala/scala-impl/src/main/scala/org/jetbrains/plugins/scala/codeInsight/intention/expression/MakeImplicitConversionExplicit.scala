@@ -1,13 +1,19 @@
 package org.jetbrains.plugins.scala.codeInsight.intention.expression
 
+import consulo.codeEditor.Editor
+import consulo.project.Project
+import org.jetbrains.plugins.scala.api.ScalaFileType
+import org.jetbrains.plugins.scala.api.ScalaLanguage
+import consulo.language.Language
+import consulo.language.editor.intention.ElementIntentionTool
+import consulo.language.editor.intention.IntentionContext
+import consulo.language.editor.intention.IntentionExample
+import consulo.scala.localize.ScalaIntentionLocalize
+import java.util
 import consulo.localize.LocalizeValue
 
 import consulo.annotation.component.ExtensionImpl
-import consulo.language.editor.intention.IntentionMetaData
 
-import consulo.language.editor.intention.PsiElementBaseIntentionAction
-import consulo.codeEditor.Editor
-import consulo.project.Project
 import consulo.language.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.actions.MakeExplicitAction
@@ -16,27 +22,41 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlock, ScExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "scala.MakeImplicitConversionExplicit", fileExtensions = Array("scala"), categories = Array("Scala", "Expressions"))
-class MakeImplicitConversionExplicit extends PsiElementBaseIntentionAction {
-
+class MakeImplicitConversionExplicit extends ElementIntentionTool {
   import MakeImplicitConversionExplicit._
 
-  def getFamilyName: String = ScalaBundle.message("family.name.make.implicit.conversion.explicit")
+  override def getId: String = "scala.MakeImplicitConversionExplicit"
 
-  override def getText: LocalizeValue = LocalizeValue.of(getFamilyName)
+  override def getLanguage: Language = ScalaLanguage.INSTANCE
 
-  override def isAvailable(project: Project, editor: Editor, element: PsiElement): Boolean =
+  override def getGroupPath: Array[LocalizeValue] = Array(ScalaIntentionLocalize.groupExpressions())
+
+  override def getDescription: LocalizeValue = ScalaIntentionLocalize.makeImplicitConversionExplicitDescription()
+
+  override def getExamples: util.List[IntentionExample] = util.List.of(
+    new IntentionExample(ScalaFileType.INSTANCE, ScalaIntentionLocalize.makeImplicitConversionExplicitBefore(), ScalaIntentionLocalize.makeImplicitConversionExplicitAfter())
+  )
+
+  override def getName: LocalizeValue = LocalizeValue.of(ScalaBundle.message("family.name.make.implicit.conversion.explicit"))
+
+  override protected def getFixName(context: IntentionContext, element: PsiElement): LocalizeValue =
+    if (isAvailable(element)) getName else null
+
+  private def isAvailable(element: PsiElement): Boolean =
     findImplicitElement(element).isDefined
 
-  override def invoke(project: Project, editor: Editor, element: PsiElement): Unit =
-    for {
-      (expression, function) <- findImplicitElement(element)
-
-      importStatically = expression.implicitConversions(fromUnderscore = true).contains(function)
-    } MakeExplicitAction.replaceWithExplicit(expression, function, importStatically)(using project, editor)
+  override protected def applyFix(context: IntentionContext, element: PsiElement): Unit =
+    makeExplicit(element)(using context.project, context.editor)
 }
 
 object MakeImplicitConversionExplicit {
+  def makeExplicit(element: PsiElement)
+                  (implicit project: Project, editor: Editor): Unit = for {
+    (expression, function) <- findImplicitElement(element)
+
+    importStatically = expression.implicitConversions(fromUnderscore = true).contains(function)
+  } MakeExplicitAction.replaceWithExplicit(expression, function, importStatically)
+
   private def findImplicitElement(element: PsiElement) = for {
     parent <- element.withParentsInFile.takeWhile(!_.is[ScBlock]).findByType[ScExpression]
     if parent.isValid
